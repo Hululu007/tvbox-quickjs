@@ -4,11 +4,18 @@
 
 ## 当前实现
 
-- Anime1
-- Dm84
-- 6V 磁力
-- 急救教学
+- 27 个影视、动漫、音乐、体育、直播站点
 - 5 个直播清单
+- 纯 QuickJS 站点不包含 `jar`、`dex` 或 Native 依赖
+
+站点采用独立模块：
+
+- `quickjs/sites/web-classic.js`
+- `quickjs/sites/app-sites.js`
+- `quickjs/sites/media-sites.js`
+- `quickjs/sites/protocol-sites.js`
+
+虎牙和斗鱼沿用原配置的公开 DrPy2 JavaScript 规则。
 
 ## TVBox 配置
 
@@ -22,6 +29,9 @@
 ## 本地语法检查
 
 ```bash
-node --check quickjs/spider.js
+for file in quickjs/sites/*.js; do
+  cp "$file" "/tmp/$(basename "$file").mjs"
+  node --check "/tmp/$(basename "$file").mjs"
+done
 python3 -m json.tool config.json >/dev/null
 ```
