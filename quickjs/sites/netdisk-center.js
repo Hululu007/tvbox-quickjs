@@ -1,5 +1,8 @@
 import qrcode from "../lib/qrcode.js";
-import {compatGetCookie, compatHttp, compatSetCookie} from "../lib/runtime.js";
+import {
+    compatGetCookie, compatHttp, compatLocalDelete, compatLocalGet,
+    compatLocalSet, compatProxyUrl, compatSetCookie,
+} from "../lib/runtime.js";
 
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const TIMEOUT = 15000;
@@ -83,9 +86,18 @@ export default function createSpider(site) {
     }
 
     function loginCards() {
+        if (typeof ENV !== "undefined") {
+            return Object.keys(PROVIDERS).map((provider) => ({
+                vod_id: "settings-" + provider,
+                vod_name: PROVIDERS[provider].name + "｜原生账号",
+                vod_remarks: "在 Yingxia 设置 › 云盘账号中扫码登录",
+                vod_pic: "",
+                style: {type: "list"},
+            }));
+        }
         return Object.keys(PROVIDERS).flatMap((provider) => {
             const name = PROVIDERS[provider].name;
-            const picture = provider === "ali" ? getProxyUrl({op: "ali-qr"}) : icon(provider);
+            const picture = provider === "ali" ? compatProxyUrl({op: "ali-qr"}) : icon(provider);
             return [
                 {
                     vod_id: "action/login-" + provider,
@@ -121,7 +133,7 @@ export default function createSpider(site) {
         if (!hasLoginCookie(provider, cookie)) {
             throw new Error(PROVIDERS[provider].name + " 未检测到登录 Cookie；请先扫码并关闭登录页后重试");
         }
-        local.set(provider + "_cookie", String(cookie));
+        compatLocalSet(provider + "_cookie", String(cookie));
         return {msg: PROVIDERS[provider].name + " 已同步登录状态到本机 WebView Cookie"};
     }
 
@@ -156,7 +168,7 @@ export default function createSpider(site) {
                 EXPIRED: "二维码已过期，请重新生成",
                 CANCELED: "扫码已取消，请重新生成",
             };
-            if (qr.qrCodeStatus === "EXPIRED" || qr.qrCodeStatus === "CANCELED") local.delete("ali.qr");
+            if (qr.qrCodeStatus === "EXPIRED" || qr.qrCodeStatus === "CANCELED") compatLocalDelete("ali.qr");
             return {msg: tips[qr.qrCodeStatus] || "正在等待扫码确认"};
         }
         const decoded = JSON.parse(decodeBase64(String(qr.bizExt || "")));
@@ -165,8 +177,8 @@ export default function createSpider(site) {
         if (!token || token.length < 20) throw new Error("阿里扫码确认成功，但未返回 refresh token");
         compatSetCookie("https://auth.aliyundrive.com/",
             "tvbox_refresh_token=" + encodeURIComponent(token) + "; Path=/; Max-Age=31536000");
-        local.set("ali_refresh_token", token);
-        local.delete("ali.qr");
+        compatLocalSet("ali_refresh_token", token);
+        compatLocalDelete("ali.qr");
         return {msg: "阿里云盘已扫码登录，refresh token 已仅保存在本机"};
     }
 
@@ -186,12 +198,15 @@ export default function createSpider(site) {
             t: String(data.t),
             createdAt: Date.now(),
         };
-        local.set("ali.qr", state);
+        compatLocalSet("ali.qr", JSON.stringify(state));
         return state;
     }
 
     function readAliState() {
-        return local.get("ali.qr") || null;
+        const saved = compatLocalGet("ali.qr", "");
+        if (!saved) return null;
+        try { return typeof saved === "string" ? JSON.parse(saved) : saved; }
+        catch (_) { return null; }
     }
 
     function ensure() {

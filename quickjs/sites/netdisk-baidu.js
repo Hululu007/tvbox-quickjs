@@ -1,4 +1,4 @@
-import {compatGetCookie, compatHttp, compatJson} from "../lib/runtime.js";
+import {compatEnvGet, compatEnvSet, compatGetCookie, compatHttp, compatJson} from "../lib/runtime.js";
 
 const UA = "Mozilla/5.0 (Linux; U; Android 12; zh-CN; netdisk;12.24.6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Mobile Safari/537.36";
 const PAN = "https://pan.baidu.com/";
@@ -20,9 +20,10 @@ export default function createSpider(site) {
 
         const bduss = first(options.baidu_bduss, options.bduss);
         const stoken = first(options.baidu_stoken, options.stoken);
-        const rawCookie = first(options.baidu_cookie, options.baiduCookie, options.cookie, readWebCookie());
+        const rawCookie = first(options.baidu_cookie, options.baiduCookie, options.cookie,
+            compatEnvGet("baidu_cookie"), readWebCookie());
         cookie = normalizeCookie(rawCookie, bduss, stoken);
-        accessToken = first(options.baidu_access_token, options.access_token);
+        accessToken = first(options.baidu_access_token, options.access_token, compatEnvGet("baidu_access_token"));
         return "";
     }
 
@@ -423,6 +424,13 @@ export default function createSpider(site) {
                 const match = pair.match(/^\s*([^=;]+)=([^;]+)/);
                 if (match && /^(BDCLND|PANPSC|STOKEN)$/i.test(match[1])) shareCookies[match[1]] = match[2];
             }
+        }
+        if (cookie && (shareCookies.STOKEN || shareCookies.BDCLND || shareCookies.PANPSC)) {
+            cookie = normalizeCookie(
+                cookie + "; " + Object.keys(shareCookies).map((key) =>
+                    key + "=" + shareCookies[key]).join("; ")
+            );
+            compatEnvSet("baidu_cookie", cookie);
         }
     }
 

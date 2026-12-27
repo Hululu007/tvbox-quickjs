@@ -1,4 +1,7 @@
-import {compatGetCookie, compatHttp, compatJson, compatSleep} from "../lib/runtime.js";
+import {
+    compatEnvGet, compatEnvSet, compatGetCookie, compatHttp, compatJson,
+    compatLocalGet, compatLocalSet, compatSleep,
+} from "../lib/runtime.js";
 
 const NETDISK_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 const NETDISK_TIMEOUT = 15000;
@@ -54,8 +57,8 @@ function createNetdiskAdapter(provider, ext) {
     const providerName = isQuark ? "Quark" : "UC";
     const cookieKey = isQuark ? "quark_cookie" : "uc_cookie";
     const tokenKey = isQuark ? "quark_token" : "uc_token";
-    let cookie = firstValue(ext[cookieKey], readLocal(cookieKey), readWebCookie(provider));
-    let token = firstDefined(ext[tokenKey], readLocal(tokenKey));
+    let cookie = firstValue(ext[cookieKey], compatEnvGet(cookieKey), readLocal(cookieKey), readWebCookie(provider));
+    let token = firstDefined(ext[tokenKey], compatEnvGet(tokenKey, ""), readLocal(tokenKey));
     const st = firstValue(ext[isQuark ? "quark_st" : "uc_st"], readLocal(isQuark ? "quark_st" : "uc_st"));
     const threadLimit = positiveInt(firstValue(
         ext[isQuark ? "quark_thread_limit" : "uc_thread_limit"],
@@ -373,6 +376,7 @@ function createNetdiskAdapter(provider, ext) {
         if (setCookie) {
             cookie = mergeCookies(cookie, setCookie);
             writeLocal(cookieKey, cookie);
+            compatEnvSet(cookieKey, cookie);
         }
         if (!response || response.error) throw new Error(label + " 请求失败: " + (response && response.error || "network"));
         const code = Number(response.code || 200);
@@ -519,11 +523,7 @@ function normalizeToken(value) {
 }
 
 function readLocal(key) {
-    try {
-        return typeof local !== "undefined" && local && local.get ? local.get(key) : "";
-    } catch (_) {
-        return "";
-    }
+    return compatLocalGet(key, "");
 }
 
 function readWebCookie(provider) {
@@ -533,10 +533,7 @@ function readWebCookie(provider) {
 }
 
 function writeLocal(key, value) {
-    try {
-        if (typeof local !== "undefined" && local && local.set) local.set(key, value);
-    } catch (_) {
-    }
+    compatLocalSet(key, value);
 }
 
 function firstValue() {

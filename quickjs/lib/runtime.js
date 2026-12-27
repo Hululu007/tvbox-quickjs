@@ -1,3 +1,5 @@
+installHtmlQueryPolyfill();
+
 export async function compatHttp(url, options) {
     const opts = Object.assign({}, options || {});
     if (typeof net !== "undefined" && net && typeof net.http === "function") {
@@ -62,7 +64,68 @@ export async function compatSleep(milliseconds) {
     return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+export function compatEnvGet(key, fallback = "") {
+    if (typeof ENV !== "undefined" && ENV && typeof ENV.get === "function") {
+        try { return ENV.get(key, fallback); }
+        catch (_) { return fallback; }
+    }
+    return fallback;
+}
+
+export function compatEnvSet(key, value) {
+    if (typeof ENV !== "undefined" && ENV && typeof ENV.set === "function") {
+        try {
+            ENV.set(key, value == null ? "" : String(value));
+            return true;
+        } catch (_) { }
+    }
+    return false;
+}
+
+export function compatLocalGet(key, fallback = "") {
+    try {
+        if (typeof local !== "undefined" && local && typeof local.get === "function") {
+            return (typeof ENV !== "undefined" ? local.get("tvbox-quickjs", key) : local.get(key)) || fallback;
+        }
+    } catch (_) { }
+    return fallback;
+}
+
+export function compatLocalSet(key, value) {
+    try {
+        if (typeof local !== "undefined" && local && typeof local.set === "function") {
+            if (typeof ENV !== "undefined") local.set("tvbox-quickjs", key, String(value));
+            else local.set(key, value);
+            return true;
+        }
+    } catch (_) { }
+    return false;
+}
+
+export function compatLocalDelete(key) {
+    try {
+        if (typeof local !== "undefined" && local && typeof local.delete === "function") {
+            if (typeof ENV !== "undefined") local.delete("tvbox-quickjs", key);
+            else local.delete(key);
+            return true;
+        }
+    } catch (_) { }
+    return false;
+}
+
+export function compatProxyUrl(params) {
+    if (typeof globalThis.getProxyUrl === "function") return globalThis.getProxyUrl(params);
+    if (typeof globalThis.getProxy === "function") {
+        const base = globalThis.getProxy();
+        const query = Object.keys(params || {}).map((key) =>
+            encodeURIComponent(key) + "=" + encodeURIComponent(String(params[key]))).join("&");
+        return base + (base.includes("?") ? "&" : "?") + query;
+    }
+    return "";
+}
+
 function findRequestFunction() {
+    if (typeof req === "function") return req;
     if (typeof globalThis.req === "function") return globalThis.req;
     if (typeof globalThis.request === "function") return globalThis.request;
     if (typeof globalThis.fetch === "function") return async (url, options) => {
@@ -110,4 +173,58 @@ function decodeContent(value) {
     if (value == null) return "";
     if (value instanceof ArrayBuffer) return new TextDecoder("utf-8").decode(new Uint8Array(value));
     return String(value);
+}
+
+function installHtmlQueryPolyfill() {
+    if (typeof globalThis.htmlQuery === "function" ||
+        typeof globalThis.pdfa !== "function" ||
+        typeof globalThis.pdfh !== "function") return;
+    globalThis.htmlQuery = function (html, plan) {
+        const output = {};
+        for (const name of Object.keys(plan && plan.queries || {})) {
+            output[name] = runQuery(String(html || ""), plan.queries[name] || {});
+        }
+        return output;
+    };
+}
+
+function runQuery(html, query) {
+    if (!query.selector && !query.fields) return null;
+    if (query.all) return queryRows(html, query);
+    const row = query.selector ? String(globalThis.pdfa(html, query.selector)[0] || html) : String(html || "");
+    if (query.fields) return queryFields(row, query.fields);
+    return globalThis.pdfh(html, query.selector + "&&Text") || "";
+}
+
+function queryRows(html, query) {
+    const rows = query.selector ? globalThis.pdfa(html, query.selector) : [html];
+    if (query.fields) return rows.map((row) => queryFields(row, query.fields));
+    return rows.map((row) => globalThis.pdfh(row, "&&Text") || cleanHtmlText(row));
+}
+
+function queryFields(row, fields) {
+    const output = {};
+    for (const key of Object.keys(fields || {})) output[key] = queryField(row, fields[key] || {});
+    return output;
+}
+
+function queryField(row, field) {
+    const selector = String(field.selector || "");
+    if (field.all) {
+        const rows = selector ? globalThis.pdfa(row, selector) : [row];
+        return rows.map((item) => field.fields ? queryFields(item, field.fields) :
+            field.attribute ? globalThis.pdfh(item, "&&" + field.attribute) :
+                globalThis.pdfh(item, "&&Text") || cleanHtmlText(item));
+    }
+    if (field.fields) {
+        const child = selector ? String(globalThis.pdfa(row, selector)[0] || "") : row;
+        return child ? queryFields(child, field.fields) : null;
+    }
+    const expression = (selector ? selector + "&&" : "&&") + (field.attribute || "Text");
+    return globalThis.pdfh(row, expression) || "";
+}
+
+function cleanHtmlText(html) {
+    return String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ")
+        .replace(/\s+/g, " ").trim();
 }

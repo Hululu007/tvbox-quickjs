@@ -1,4 +1,4 @@
-import {compatGetCookie, compatHttp, compatJson} from "../lib/runtime.js";
+import {compatEnvGet, compatGetCookie, compatHttp, compatJson} from "../lib/runtime.js";
 
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const TIMEOUT = 20000;
@@ -22,8 +22,9 @@ export default function createSpider(site) {
         options = parseExt(ext);
         mode = selectMode(String(options.provider || options.adapter || site && site.key || ""), options);
         loadLocal(options);
-        const oldToken = normalizeToken(options.token || readAliWebToken());
-        const openToken = normalizeToken(options.open_token);
+        const oldToken = normalizeToken(options.token ||
+            compatEnvGet("ali_token") || readAliWebToken());
+        const openToken = normalizeToken(options.open_token || compatEnvGet("ali_open_token"));
         const common = oldToken.access_token || oldToken.refresh_token ? oldToken : openToken;
         refreshToken = String(common.refresh_token || common.refreshToken || "");
         accessToken = String(common.access_token || common.accessToken || "");
