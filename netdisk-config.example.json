@@ -1,0 +1,40 @@
+{
+  "ali": {
+    "token": "",
+    "open_token": "",
+    "open_api_url": "",
+    "aliproxy": "",
+    "aliproxy_url": "",
+    "save": false,
+    "save_folder_id": "root"
+  },
+  "baidu": {
+    "baidu_cookie": "",
+    "bduss": "",
+    "stoken": "",
+    "refresh_token": "",
+    "oauth_client_id": "",
+    "oauth_client_secret": "",
+    "oauth_refresh_url": "",
+    "save": false,
+    "save_folder": "/TVBox"
+  },
+  "quark": {
+    "quark_cookie": "",
+    "quark_token": "",
+    "quark_st": "",
+    "quark_save_folder_id": "0",
+    "quark_thread_limit": 4,
+    "quark_is_guest": false,
+    "quark_flags": "4kz|auto"
+  },
+  "uc": {
+    "uc_cookie": "",
+    "uc_token": "",
+    "uc_st": "",
+    "uc_token_refresh_url": "",
+    "uc_save_folder_id": "0",
+    "uc_thread_limit": 4,
+    "uc_flags": "4kz|auto"
+  }
+}
