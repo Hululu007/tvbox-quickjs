@@ -41,10 +41,19 @@
 
 在 FongMi TVBox / OK影视中订阅：
 
-`https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@78c83495/config.json`
+`https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ff417cec/config.json`
 
-脚本适用于支持 FongMi QuickJS `net.http`、`net.json`、`htmlQuery` 和 ES Module
-的版本。
+脚本同时兼容：
+
+- FongMi / OK影视：QuickJS `net.http` 或旧版 `req/request`、`htmlQuery`
+- Yingxia / tvbox-silicon：同步 `req`、`pdfh/pdfa` 和 `ENV`
+
+Yingxia 的网盘账号请在 **设置 › 云盘账号** 中扫码登录，然后允许此订阅读取
+对应账号。脚本优先使用 `ENV.get('ali_token')`、`quark_cookie`、`uc_cookie`、
+`uc_token`、`baidu_cookie`，凭据只保存在 Yingxia 本机 Keychain，不进入订阅。
+
+FongMi / OK影视仍可使用“网盘｜扫码登录”站点，通过 WebView Cookie/QuickJS
+Local 完成本地登录。
 
 ## 本地语法检查
 
