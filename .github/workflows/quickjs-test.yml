@@ -1,0 +1,37 @@
+name: QuickJS sources
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "20 2 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Validate modules and smoke-test sites
+        env:
+          CONCURRENCY: 4
+          PER_SITE_MS: 25000
+          DETAIL_LIMIT: 1
+        run: npm run test:quickjs
+      - name: Upload QuickJS report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickjs-report
+          path: artifacts/quickjs-report.json
+          if-no-files-found: warn
+          retention-days: 30

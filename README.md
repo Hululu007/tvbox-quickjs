@@ -64,3 +64,34 @@ for file in quickjs/sites/*.js; do
 done
 python3 -m json.tool config.json >/dev/null
 ```
+
+## GitHub Actions 站点测试
+
+仓库包含 `.github/workflows/quickjs-test.yml`，在每次推送、每日定时及手动触发时：
+
+1. 校验 JSON、唯一站点 key、无 `spider/csp_/jar/py` 依赖。
+2. 使用 `node --check` 验证全部自有 QuickJS 模块。
+3. 对每个站点执行 `init/home`，并尽量执行搜索和详情。
+4. 将每站结果分类为 `ok`、`empty`、`needs-auth`、`timeout`、
+   `upstream-error`、`plugin-error` 或 `invalid`。
+5. 上传 `artifacts/quickjs-report.json`，并在 Job Summary 展示失败摘要。
+
+只有仓库本身的配置、模块语法或运行时初始化错误会使 Action 失败。网盘未授权、
+上游 403/502/503、超时等第三方状态只记录在报告中，便于持续观察真实可用率。
+
+本地运行：
+
+```bash
+npm ci
+npm run test:quickjs
+```
+
+可通过环境变量调整测试：
+
+```bash
+CONFIG_FILES=config.json,jsm-quickjs.json \
+CONCURRENCY=4 \
+PER_SITE_MS=25000 \
+DETAIL_LIMIT=1 \
+npm run test:quickjs
+```

@@ -1,0 +1,11 @@
+{
+  "name": "tvbox-quickjs-validation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:quickjs": "node scripts/test-quickjs.mjs"
+  },
+  "dependencies": {
+    "cheerio": "^1.1.2"
+  }
+}
