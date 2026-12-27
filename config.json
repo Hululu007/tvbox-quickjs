@@ -2,10 +2,23 @@
   "wallpaper": "https://bing.biturl.top/?resolution=1920&format=image&index=random",
   "sites": [
     {
+      "key": "netdisk-center",
+      "name": "网盘｜扫码登录",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-center.js",
+      "ext": {},
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "style": {
+        "type": "list"
+      }
+    },
+    {
       "key": "ali",
       "name": "网盘｜阿里",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-ali.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-ali.js",
       "ext": {
         "token": "",
         "open_token": "",
@@ -23,7 +36,7 @@
       "key": "quark",
       "name": "网盘｜夸克",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-quark-uc.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-quark-uc.js",
       "ext": {
         "quark_cookie": "",
         "quark_token": "",
@@ -40,7 +53,7 @@
       "key": "uc",
       "name": "网盘｜UC",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-quark-uc.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-quark-uc.js",
       "ext": {
         "uc_cookie": "",
         "uc_token": "",
@@ -57,7 +70,7 @@
       "key": "baidu",
       "name": "网盘｜百度",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-baidu.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-baidu.js",
       "ext": {
         "baidu_cookie": "",
         "bduss": "",
@@ -77,7 +90,7 @@
       "key": "wogg",
       "name": "网盘搜索｜玩偶",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "token": "",
         "open_token": "",
@@ -93,7 +106,7 @@
       "key": "esou-baidu",
       "name": "网盘搜索｜百度",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "baidu_cookie": "",
         "bduss": "",
@@ -107,7 +120,7 @@
       "key": "esou-quark",
       "name": "网盘搜索｜夸克",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "quark_cookie": "",
         "quark_token": "",
@@ -121,7 +134,7 @@
       "key": "esou-uc",
       "name": "网盘搜索｜UC",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "uc_cookie": "",
         "uc_token": "",
@@ -135,7 +148,7 @@
       "key": "push-agent",
       "name": "网盘推送｜分享链接",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@7ce301d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "token": "",
         "open_token": "",
