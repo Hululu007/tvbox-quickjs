@@ -7,8 +7,16 @@ export async function compatHttp(url, options) {
     if (!request) throw new Error("QuickJS 运行时缺少 net.http/req/request/fetch 网络接口");
     const method = String(opts.method || "GET").toUpperCase();
     const body = requestBody(opts);
+    const headers = Object.assign({}, opts.headers || {});
+    if (body && method !== "GET" && method !== "HEAD" &&
+        !Object.keys(headers).some((key) => key.toLowerCase() === "content-type")) {
+        headers["Content-Type"] = opts.postType === "json"
+            ? "application/json"
+            : "application/x-www-form-urlencoded; charset=UTF-8";
+    }
     const requestOptions = Object.assign({}, opts, {
         method,
+        headers,
         data: body,
         body,
         postType: opts.postType || (opts.data && typeof opts.data === "object" ? "form" : undefined),
