@@ -18,7 +18,7 @@ export default function createSpider(site) {
 
         const bduss = first(options.baidu_bduss, options.bduss);
         const stoken = first(options.baidu_stoken, options.stoken);
-        const rawCookie = first(options.baidu_cookie, options.baiduCookie, options.cookie);
+        const rawCookie = first(options.baidu_cookie, options.baiduCookie, options.cookie, readWebCookie());
         cookie = normalizeCookie(rawCookie, bduss, stoken);
         accessToken = first(options.baidu_access_token, options.access_token);
         return "";
@@ -336,6 +336,7 @@ export default function createSpider(site) {
     }
 
     async function requireAuth() {
+        if (!cookie) cookie = normalizeCookie(readWebCookie());
         if (cookie) {
             const hasBduss = /(?:^|;\s*)BDUSS=[^;]+/i.test(cookie);
             const hasStoken = /(?:^|;\s*)STOKEN=[^;]+/i.test(cookie);
@@ -356,7 +357,7 @@ export default function createSpider(site) {
             if (!accessToken) throw new Error("百度 OAuth 刷新失败：" + oauthError(refreshed));
             return;
         }
-        throw new Error("缺少百度授权：请在 Site.ext/local 提供 baidu_cookie（含 BDUSS 与 STOKEN）、bduss+stoken，或 refresh token + client_id/client_secret");
+        throw new Error("百度尚未登录：打开“网盘登录中心”扫码登录并同步 Cookie；也可在私有配置中提供 baidu_cookie/bduss/stoken");
     }
 
     async function apiJson(url, query, headers, label, anonymous) {
@@ -392,9 +393,16 @@ export default function createSpider(site) {
     }
 
     function authHeaders(referer) {
+        if (!cookie) cookie = normalizeCookie(readWebCookie());
         const headers = {"User-Agent": UA, Referer: referer || PAN};
         if (cookie) headers.Cookie = cookie;
         return headers;
+    }
+
+    function readWebCookie() {
+        if (typeof net === "undefined" || !net || typeof net.getCookie !== "function") return "";
+        try { return String(net.getCookie(PAN) || ""); }
+        catch (_) { return ""; }
     }
 
     function shareHeaders(referer) {

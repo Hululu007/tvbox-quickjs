@@ -21,7 +21,7 @@ export default function createSpider(site) {
         options = parseExt(ext);
         mode = selectMode(siteKey, options);
         loadLocal(options);
-        const oldToken = normalizeToken(options.token);
+        const oldToken = normalizeToken(options.token || readAliWebToken());
         const openToken = normalizeToken(options.open_token);
         const common = oldToken.access_token || oldToken.refresh_token ? oldToken : openToken;
         refreshToken = String(common.refresh_token || common.refreshToken || "");
@@ -559,6 +559,17 @@ export default function createSpider(site) {
         if (adapter.includes("ypanso") || adapter.includes("melost")) return "melost";
         if (adapter.includes("mipanso") || adapter.includes("misoso")) return "mipanso";
         return "ali";
+    }
+
+    function readAliWebToken() {
+        if (typeof net === "undefined" || !net || typeof net.getCookie !== "function") return "";
+        try {
+            const cookie = String(net.getCookie("https://auth.aliyundrive.com/") || "");
+            const match = cookie.match(/(?:^|;\s*)tvbox_refresh_token=([^;]+)/);
+            return match ? decodeURIComponent(match[1]) : "";
+        } catch (_) {
+            return "";
+        }
     }
 
     function authHeaders() {

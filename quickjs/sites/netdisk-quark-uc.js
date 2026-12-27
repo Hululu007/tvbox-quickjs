@@ -50,7 +50,7 @@ function createNetdiskAdapter(provider, ext) {
     const providerName = isQuark ? "Quark" : "UC";
     const cookieKey = isQuark ? "quark_cookie" : "uc_cookie";
     const tokenKey = isQuark ? "quark_token" : "uc_token";
-    let cookie = firstValue(ext[cookieKey], readLocal(cookieKey));
+    let cookie = firstValue(ext[cookieKey], readLocal(cookieKey), readWebCookie(provider));
     let token = firstDefined(ext[tokenKey], readLocal(tokenKey));
     const st = firstValue(ext[isQuark ? "quark_st" : "uc_st"], readLocal(isQuark ? "quark_st" : "uc_st"));
     const threadLimit = positiveInt(firstValue(
@@ -76,7 +76,6 @@ function createNetdiskAdapter(provider, ext) {
     const searchType = String(firstValue(ext.pan_search_type, isQuark ? "QUARK" : "UC"));
     const searchApi = String(firstValue(ext.pan_search_url, readLocal("pan_search_url"), MELost_API));
 
-    if (!cookie) throw new Error(providerName + " credentials missing: ext/local." + cookieKey);
     token = normalizeToken(token);
 
     async function home() {
@@ -328,6 +327,7 @@ function createNetdiskAdapter(provider, ext) {
     }
 
     async function requestJson(url, payload, label) {
+        requireCookie();
         const response = await netdiskHttp(url, {
             method: "POST",
             data: JSON.stringify(payload),
@@ -338,11 +338,13 @@ function createNetdiskAdapter(provider, ext) {
     }
 
     async function requestGetJson(url, label) {
+        requireCookie();
         const response = await netdiskHttp(url, {headers: netdiskHeaders()}, label);
         return parseNetdiskJson(response.content, label);
     }
 
     function netdiskHeaders() {
+        if (!cookie) cookie = readWebCookie(provider);
         const headers = {
             "User-Agent": isQuark
                 ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 quark-cloud-drive/2.5.20"
@@ -412,6 +414,13 @@ function createNetdiskAdapter(provider, ext) {
         if (!refreshed.access_token) throw new Error("UC OAuth token refresh 未返回 access_token");
         token = Object.assign({}, token, refreshed);
         writeLocal(tokenKey, token);
+    }
+
+    function requireCookie() {
+        if (!cookie) cookie = readWebCookie(provider);
+        if (!cookie) {
+            throw new Error(providerName + " 尚未登录：打开“网盘登录中心”扫码登录后再同步；也可填写 ext." + cookieKey);
+        }
     }
 
     return {home, category, detail, search, play};
@@ -511,6 +520,13 @@ function readLocal(key) {
     } catch (_) {
         return "";
     }
+}
+
+function readWebCookie(provider) {
+    if (typeof net === "undefined" || !net || typeof net.getCookie !== "function") return "";
+    const url = provider === "quark" ? "https://pan.quark.cn/" : "https://drive.uc.cn/";
+    try { return String(net.getCookie(url) || ""); }
+    catch (_) { return ""; }
 }
 
 function writeLocal(key, value) {
