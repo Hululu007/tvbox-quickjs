@@ -288,7 +288,7 @@ function classifyError(error) {
     if (/timeout|timed out|aborted/i.test(message)) return {status: "timeout"};
     if (/登录|授权|token|cookie|captcha|验证码|扫码|2fa|open.token|BDUSS|需要.*账户/i.test(message)) return {status: "needs-auth"};
     if (/HTTP 4\d\d|HTTP 5\d\d|fetch failed|ECONN|ENOTFOUND|certificate|network|socket|region|403|404|405|429|502|503/i.test(message)) return {status: "upstream-error"};
-    const invalid = /SyntaxError|missing |unsupported|不支持|尚未 init|must be|缺少.*adapter|invalid spider|local module/i.test(message);
+    const invalid = /SyntaxError|missing (?:home|detail|play)|不支持(?:的)? (?:Site\\.)?ext\\.adapter|adapter.*不受支持|unsupported adapter|尚未 init|缺少.*adapter|invalid spider|local module/i.test(message);
     if (invalid) {
         failures.push({status: "invalid", message, phase: "runtime"});
         return {status: "invalid"};
