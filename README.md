@@ -41,7 +41,7 @@
 
 在 FongMi TVBox / OK影视中订阅：
 
-`https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@5764d4fc/config.json`
+`https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@78c83495/config.json`
 
 脚本适用于支持 FongMi QuickJS `net.http`、`net.json`、`htmlQuery` 和 ES Module
 的版本。
