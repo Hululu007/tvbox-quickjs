@@ -1,14 +1,17 @@
+import {compatHttp, compatJson} from "../lib/runtime.js";
+
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const TIMEOUT = 20000;
 
 function createSpider(site) {
-    const key = String(site && site.key || "").toLowerCase();
-    const make = adapters[key];
-    if (!make) throw new Error(`app-sites: 不支持的 Site.key: ${key || "(空)"}`);
-    const adapter = make();
+    let adapter;
 
     async function init(ext) {
         const options = parseObject(ext);
+        const key = String(options.adapter || options.provider || site && site.key || "").toLowerCase();
+        const make = adapters[key];
+        if (!make) throw new Error(`app-sites: 不支持的 Site.ext.adapter: ${key || "(空)"}`);
+        adapter = make();
         await adapter.init(options);
     }
     async function home(filter) {
@@ -969,7 +972,7 @@ async function json(url, options) {
     return parseResponseJson(response, url);
 }
 async function http(url, options) {
-    return net.http(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
+    return compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
 }
 function parseResponseJson(response, label) {
     assertHttp(response, label);

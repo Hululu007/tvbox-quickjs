@@ -1,3 +1,5 @@
+import {compatGetCookie, compatHttp, compatJson} from "../lib/runtime.js";
+
 const UA = "Mozilla/5.0 (Linux; U; Android 12; zh-CN; netdisk;12.24.6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Mobile Safari/537.36";
 const PAN = "https://pan.baidu.com/";
 const OPEN_TOKEN = "https://openapi.baidu.com/oauth/2.0/token";
@@ -10,7 +12,7 @@ export default function createSpider(site) {
 
     function init(ext) {
         options = mergeOptions(parseExt(ext, site && site.ext));
-        const provider = lower(options.provider);
+        const provider = lower(options.provider || options.adapter);
         if (siteKey && siteKey !== "baidu" && provider !== "baidu")
             throw new Error("Site.key 或 Site.ext.provider 必须选择 baidu");
         if (!siteKey && provider !== "baidu")
@@ -379,7 +381,7 @@ export default function createSpider(site) {
     }
 
     async function requestJson(url, request, label) {
-        const response = await net.http(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, request || {}));
+        const response = await compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, request || {}));
         assertHttp(response, label || url);
         const text = String(response.content || "");
         if (!text) throw new Error((label || url) + " 返回空响应");
@@ -400,8 +402,7 @@ export default function createSpider(site) {
     }
 
     function readWebCookie() {
-        if (typeof net === "undefined" || !net || typeof net.getCookie !== "function") return "";
-        try { return String(net.getCookie(PAN) || ""); }
+        try { return compatGetCookie(PAN); }
         catch (_) { return ""; }
     }
 

@@ -1,10 +1,11 @@
+import {compatGetCookie, compatHttp, compatJson} from "../lib/runtime.js";
+
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const TIMEOUT = 20000;
 const API = "https://api.aliyundrive.com/";
 const OPEN_API = "https://open.aliyundrive.com/adrive/v1.0/";
 
 export default function createSpider(site) {
-    const siteKey = String(site && site.key || "").toLowerCase();
     let options = {};
     let ready = false;
     let refreshToken = "";
@@ -19,7 +20,7 @@ export default function createSpider(site) {
 
     function init(ext) {
         options = parseExt(ext);
-        mode = selectMode(siteKey, options);
+        mode = selectMode(String(options.provider || options.adapter || site && site.key || ""), options);
         loadLocal(options);
         const oldToken = normalizeToken(options.token || readAliWebToken());
         const openToken = normalizeToken(options.open_token);
@@ -562,9 +563,8 @@ export default function createSpider(site) {
     }
 
     function readAliWebToken() {
-        if (typeof net === "undefined" || !net || typeof net.getCookie !== "function") return "";
         try {
-            const cookie = String(net.getCookie("https://auth.aliyundrive.com/") || "");
+            const cookie = compatGetCookie("https://auth.aliyundrive.com/");
             const match = cookie.match(/(?:^|;\s*)tvbox_refresh_token=([^;]+)/);
             return match ? decodeURIComponent(match[1]) : "";
         } catch (_) {
@@ -607,7 +607,7 @@ async function requestJson(url, options) {
 }
 
 async function http(url, options) {
-    return net.http(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
+    return compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
 }
 
 function assertHttp(response, label) {

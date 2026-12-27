@@ -1,3 +1,5 @@
+import {compatGetCookie, compatHttp, compatJson, compatSleep} from "../lib/runtime.js";
+
 const NETDISK_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 const NETDISK_TIMEOUT = 15000;
 const QUARK_API = "https://drive-pc.quark.cn/";
@@ -10,9 +12,11 @@ export default function createSpider(site) {
     function init(ext) {
         const parsed = parseNetdiskExt(ext, site);
         const siteKey = String(site && site.key || "").toLowerCase();
-        const requested = ["quark", "uc", "pushquark", "pushuc"].includes(siteKey)
+        const requested = ["quark", "uc", "pushquark", "pushuc"].includes(parsed.provider || parsed.adapter)
+            ? String(parsed.provider || parsed.adapter).toLowerCase()
+            : ["quark", "uc", "pushquark", "pushuc"].includes(siteKey)
             ? siteKey
-            : String(parsed.provider || parsed.key || siteKey).toLowerCase();
+            : String(parsed.provider || parsed.adapter || parsed.key || siteKey).toLowerCase();
         const provider = normalizeProvider(requested);
         state = createNetdiskAdapter(provider, parsed);
     }
@@ -249,7 +253,7 @@ function createNetdiskAdapter(provider, ext) {
             data.save_as && data.save_as.save_as_top_fids);
         if (!savedFid && taskId) {
             for (let attempt = 0; attempt < 3 && !savedFid; attempt++) {
-                if (attempt) await net.sleep(700);
+                if (attempt) await compatSleep(700);
                 const taskUrl = api + "1/clouddrive/task?pr=" +
                     (isQuark ? "ucpro" : "UCBrowser") + "&fr=pc&uc_param_str=&task_id=" +
                     encodeURIComponent(taskId) + "&retry_index=0&__dt=&__t=";
@@ -361,7 +365,7 @@ function createNetdiskAdapter(provider, ext) {
     }
 
     async function netdiskHttp(url, options, label) {
-        const response = await net.http(url, Object.assign({
+        const response = await compatHttp(url, Object.assign({
             timeout: NETDISK_TIMEOUT,
             callTimeout: NETDISK_TIMEOUT,
         }, options || {}));
@@ -395,7 +399,7 @@ function createNetdiskAdapter(provider, ext) {
         if (!refreshUrl || !token.refresh_token) {
             throw new Error("UC OAuth token 已过期且缺少 ext/local.uc_token_refresh_url 与 refresh_token；扫码/2FA 不受支持");
         }
-        const response = await net.http(refreshUrl, {
+        const response = await compatHttp(refreshUrl, {
             method: "POST",
             data: JSON.stringify({
                 grant_type: "refresh_token",
@@ -523,9 +527,8 @@ function readLocal(key) {
 }
 
 function readWebCookie(provider) {
-    if (typeof net === "undefined" || !net || typeof net.getCookie !== "function") return "";
     const url = provider === "quark" ? "https://pan.quark.cn/" : "https://drive.uc.cn/";
-    try { return String(net.getCookie(url) || ""); }
+    try { return compatGetCookie(url); }
     catch (_) { return ""; }
 }
 

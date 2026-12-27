@@ -1,3 +1,5 @@
+import {compatHttp, compatJson} from "../lib/runtime.js";
+
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const TIMEOUT = 15000;
 
@@ -515,7 +517,7 @@ async function json(url, options) {
     catch (error) { throw new Error("web-classic invalid JSON from " + url); }
 }
 async function http(url, options) {
-    return net.http(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
+    return compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
 }
 function assertHttp(response, label) {
     if (!response || response.error) throw new Error(label + " request failed: " + (response && response.error || "unknown error"));

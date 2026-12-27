@@ -1,16 +1,19 @@
+import {compatHttp, compatJson} from "../lib/runtime.js";
+
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 const TIMEOUT = 15000;
 const DOU_BAN_KEY = "0ac44ae016490db2204ce0a042db2916";
 
 function createSpider(site) {
-    const key = String(site && site.key || "").toLowerCase();
-    const factory = adapters[key];
-    if (!factory) throw new Error("不支持的媒体 Site.key: " + key);
     let adapter;
 
     function init(ext) {
+        const options = parseExt(ext, site);
+        const key = String(options.adapter || options.provider || site && site.key || "").toLowerCase();
+        const factory = adapters[key];
+        if (!factory) throw new Error("不支持的媒体 Site.ext.adapter: " + key);
         adapter = factory();
-        if (adapter.init) adapter.init(parseExt(ext, site));
+        if (adapter.init) adapter.init(options);
         return "";
     }
 
@@ -669,12 +672,12 @@ function pageNumber(pg) { return Math.max(1, Number(pg) || 1); }
 function arrayOf(value) { return Array.isArray(value) ? value : []; }
 function first() { return Array.from(arguments).filter((x) => x != null && String(x) !== "").map(String)[0] || ""; }
 async function text(url, options) {
-    const response = await net.http(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
+    const response = await compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
     assertHttp(response, url);
     return String(response.content || "");
 }
 async function getJson(url, options) {
-    const response = await net.http(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
+    const response = await compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
     assertHttp(response, url);
     try { return JSON.parse(String(response.content || "{}")); }
     catch (e) { throw new Error(url + " 返回的不是 JSON"); }

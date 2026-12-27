@@ -26,7 +26,9 @@
         "save": false,
         "save_folder_id": "root",
         "aliproxy": "",
-        "aliproxy_url": ""
+        "aliproxy_url": "",
+        "adapter": "ali",
+        "provider": "ali"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -43,7 +45,9 @@
         "quark_st": "",
         "quark_save_folder_id": "0",
         "quark_thread_limit": 4,
-        "quark_is_guest": false
+        "quark_is_guest": false,
+        "adapter": "quark",
+        "provider": "quark"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -60,7 +64,9 @@
         "uc_st": "",
         "uc_token_refresh_url": "",
         "uc_save_folder_id": "0",
-        "uc_thread_limit": 4
+        "uc_thread_limit": 4,
+        "adapter": "uc",
+        "provider": "uc"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -80,7 +86,9 @@
         "oauth_client_secret": "",
         "oauth_refresh_url": "",
         "save": false,
-        "save_folder": "/TVBox"
+        "save_folder": "/TVBox",
+        "adapter": "baidu",
+        "provider": "baidu"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -96,7 +104,8 @@
         "open_token": "",
         "baidu_cookie": "",
         "quark_cookie": "",
-        "uc_cookie": ""
+        "uc_cookie": "",
+        "adapter": "wogg"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -110,7 +119,8 @@
       "ext": {
         "baidu_cookie": "",
         "bduss": "",
-        "stoken": ""
+        "stoken": "",
+        "adapter": "esou-baidu"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -124,7 +134,8 @@
       "ext": {
         "quark_cookie": "",
         "quark_token": "",
-        "quark_st": ""
+        "quark_st": "",
+        "adapter": "esou-quark"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -138,7 +149,8 @@
       "ext": {
         "uc_cookie": "",
         "uc_token": "",
-        "uc_st": ""
+        "uc_st": "",
+        "adapter": "esou-uc"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -154,7 +166,8 @@
         "open_token": "",
         "baidu_cookie": "",
         "quark_cookie": "",
-        "uc_cookie": ""
+        "uc_cookie": "",
+        "adapter": "push-agent"
       },
       "searchable": 1,
       "quickSearch": 0,
@@ -165,7 +178,9 @@
       "name": "片单｜切源",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/media-sites.js",
-      "ext": {"adapter": "doudou"},
+      "ext": {
+        "adapter": "doudou"
+      },
       "searchable": 0,
       "quickSearch": 0,
       "changeable": 1
@@ -175,7 +190,9 @@
       "name": "影视｜文采",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/web-classic.js",
-      "ext": {"adapter": "wencai"},
+      "ext": {
+        "adapter": "wencai"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -189,7 +206,32 @@
         "siteUrl": "http://api.dyttcj.com/api.php/provide/vod/from/dyttm3u8/at/m3u8/",
         "type": 1,
         "playFromName": "dyttm3u8=专线",
-        "categories": ["动作片", "喜剧片", "爱情片", "科幻片", "恐怖片", "战争片", "国产剧", "香港剧", "韩国剧", "欧美剧", "记录片", "台湾剧", "日本剧", "海外剧", "泰国剧", "大陆综艺", "港台综艺", "日韩综艺", "动画片", "国产动漫", "日韩动漫", "港台动漫", "欧美动漫"]
+        "categories": [
+          "动作片",
+          "喜剧片",
+          "爱情片",
+          "科幻片",
+          "恐怖片",
+          "战争片",
+          "国产剧",
+          "香港剧",
+          "韩国剧",
+          "欧美剧",
+          "记录片",
+          "台湾剧",
+          "日本剧",
+          "海外剧",
+          "泰国剧",
+          "大陆综艺",
+          "港台综艺",
+          "日韩综艺",
+          "动画片",
+          "国产动漫",
+          "日韩动漫",
+          "港台动漫",
+          "欧美动漫"
+        ],
+        "adapter": "t4cheese"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -200,7 +242,10 @@
       "name": "直播｜一直播",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/media-sites.js",
-      "ext": "https://live.muxia.site",
+      "ext": {
+        "url": "https://live.muxia.site",
+        "adapter": "alllive"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -210,7 +255,9 @@
       "name": "音乐｜易听",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/media-sites.js",
-      "ext": {"adapter": "music"},
+      "ext": {
+        "adapter": "music"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -220,7 +267,9 @@
       "name": "港剧｜粤迷",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/app-sites.js",
-      "ext": {"adapter": "yuemi"},
+      "ext": {
+        "adapter": "yuemi"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -230,7 +279,9 @@
       "name": "外剧｜韩剧",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/app-sites.js",
-      "ext": {"adapter": "hanju"},
+      "ext": {
+        "adapter": "hanju"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -244,7 +295,37 @@
         "siteUrl": "https://apibfzy.com/api.php/provide/vod/",
         "type": 1,
         "playFromName": "bfzym3u8=专线",
-        "categories": ["动作片", "喜剧片", "科幻片", "恐怖片", "战争片", "国产剧", "欧美剧", "韩国剧", "日本剧", "香港剧", "台湾剧", "泰国剧", "纪录片", "大陆综艺", "日韩综艺", "港台综艺", "欧美综艺", "国产动漫", "日韩动漫", "欧美动漫", "港台动漫", "动画片", "演唱会", "爽文短剧", "4K电影", "漫剧", "Netflix电影", "Netflix自制剧"]
+        "categories": [
+          "动作片",
+          "喜剧片",
+          "科幻片",
+          "恐怖片",
+          "战争片",
+          "国产剧",
+          "欧美剧",
+          "韩国剧",
+          "日本剧",
+          "香港剧",
+          "台湾剧",
+          "泰国剧",
+          "纪录片",
+          "大陆综艺",
+          "日韩综艺",
+          "港台综艺",
+          "欧美综艺",
+          "国产动漫",
+          "日韩动漫",
+          "欧美动漫",
+          "港台动漫",
+          "动画片",
+          "演唱会",
+          "爽文短剧",
+          "4K电影",
+          "漫剧",
+          "Netflix电影",
+          "Netflix自制剧"
+        ],
+        "adapter": "t4light"
       },
       "searchable": 1,
       "quickSearch": 1,
@@ -255,7 +336,9 @@
       "name": "影视｜厂长",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/web-classic.js",
-      "ext": {"adapter": "changzhang"},
+      "ext": {
+        "adapter": "changzhang"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -265,7 +348,10 @@
       "name": "影视｜立播",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/web-classic.js",
-      "ext": {"adapter": "libvio", "siteUrl": "https://www.libvio.pw/"},
+      "ext": {
+        "adapter": "libvio",
+        "siteUrl": "https://www.libvio.pw/"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -275,7 +361,9 @@
       "name": "影视｜瓜子",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/app-sites.js",
-      "ext": {"adapter": "guazi"},
+      "ext": {
+        "adapter": "guazi"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -285,7 +373,9 @@
       "name": "影视｜比特",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/web-classic.js",
-      "ext": {"adapter": "bttwoo"},
+      "ext": {
+        "adapter": "bttwoo"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -295,7 +385,9 @@
       "name": "影视｜花生",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/app-sites.js",
-      "ext": {"adapter": "huasheng"},
+      "ext": {
+        "adapter": "huasheng"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -305,7 +397,9 @@
       "name": "影视｜糯米",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/web-classic.js",
-      "ext": {"adapter": "nmys"},
+      "ext": {
+        "adapter": "nmys"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -315,7 +409,11 @@
       "name": "影视｜热播",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/protocol-sites.js",
-      "ext": "http://v.rbotv.cn",
+      "ext": {
+        "url": "http://v.rbotv.cn",
+        "adapter": "rebang",
+        "siteUrl": "http://v.rbotv.cn"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -325,7 +423,11 @@
       "name": "影视｜风云",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/app-sites.js",
-      "ext": {"type": "video", "name": "Fy"},
+      "ext": {
+        "type": "video",
+        "name": "Fy",
+        "adapter": "fengyun"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -335,7 +437,9 @@
       "name": "影视｜荐片",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/app-sites.js",
-      "ext": {"adapter": "jianpian"},
+      "ext": {
+        "adapter": "jianpian"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -345,7 +449,9 @@
       "name": "影视｜皮蛋",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/app-sites.js",
-      "ext": {"adapter": "pidan"},
+      "ext": {
+        "adapter": "pidan"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -355,7 +461,11 @@
       "name": "磁力｜新6V",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/protocol-sites.js",
-      "ext": "https://www.xb6v.com/",
+      "ext": {
+        "url": "https://www.xb6v.com/",
+        "adapter": "sixv-current",
+        "siteUrl": "https://www.xb6v.com/"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -365,7 +475,9 @@
       "name": "动漫｜Dm84",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/protocol-sites.js",
-      "ext": {"adapter": "dm84-current"},
+      "ext": {
+        "adapter": "dm84-current"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -375,7 +487,9 @@
       "name": "体育｜九五",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/media-sites.js",
-      "ext": {"adapter": "k9580"},
+      "ext": {
+        "adapter": "k9580"
+      },
       "searchable": 0,
       "quickSearch": 0,
       "changeable": 0
@@ -385,7 +499,9 @@
       "name": "体育｜多多回放",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/media-sites.js",
-      "ext": {"adapter": "doubao"},
+      "ext": {
+        "adapter": "doubao"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -395,7 +511,9 @@
       "name": "体育｜吃瓜",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/media-sites.js",
-      "ext": {"adapter": "livegz"},
+      "ext": {
+        "adapter": "livegz"
+      },
       "searchable": 0,
       "quickSearch": 0,
       "changeable": 0
@@ -405,7 +523,10 @@
       "name": "音乐｜明星 MV",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/media-sites.js",
-      "ext": {"json": "https://nos.netease.com/ysf/5af5fbe12a88b7c45aa1c21e6551826c.txt"},
+      "ext": {
+        "json": "https://nos.netease.com/ysf/5af5fbe12a88b7c45aa1c21e6551826c.txt",
+        "adapter": "mtv"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 0
@@ -415,7 +536,9 @@
       "name": "有声｜小说",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/sites/media-sites.js",
-      "ext": {"adapter": "yueting"},
+      "ext": {
+        "adapter": "yueting"
+      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1

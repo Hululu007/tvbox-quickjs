@@ -1,4 +1,5 @@
 import qrcode from "../lib/qrcode.js";
+import {compatGetCookie, compatHttp, compatSetCookie} from "../lib/runtime.js";
 
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const TIMEOUT = 15000;
@@ -116,7 +117,7 @@ export default function createSpider(site) {
     }
 
     function checkCookie(provider) {
-        const cookie = net.getCookie(PROVIDERS[provider].cookie);
+        const cookie = compatGetCookie(PROVIDERS[provider].cookie);
         if (!hasLoginCookie(provider, cookie)) {
             throw new Error(PROVIDERS[provider].name + " 未检测到登录 Cookie；请先扫码并关闭登录页后重试");
         }
@@ -131,7 +132,7 @@ export default function createSpider(site) {
             "&ck=" + encodeURIComponent(state.ck) +
             "&appName=aliyun_drive&appEntrance=web&isMobile=false&lang=zh_CN" +
             "&returnUrl=&fromSite=52&bizParams=&navlanguage=zh-CN&navPlatform=Android";
-        const response = await net.http(
+        const response = await compatHttp(
             "https://passport.aliyundrive.com/newlogin/qrcode/query.do?appName=aliyun_drive&fromSite=52&_bx-v=2.0.31",
             {
                 method: "POST",
@@ -162,7 +163,7 @@ export default function createSpider(site) {
         const token = String(decoded.refreshToken || decoded.refresh_token ||
             decoded.bizExt && (decoded.bizExt.refreshToken || decoded.bizExt.refresh_token) || "");
         if (!token || token.length < 20) throw new Error("阿里扫码确认成功，但未返回 refresh token");
-        net.setCookie("https://auth.aliyundrive.com/",
+        compatSetCookie("https://auth.aliyundrive.com/",
             "tvbox_refresh_token=" + encodeURIComponent(token) + "; Path=/; Max-Age=31536000");
         local.set("ali_refresh_token", token);
         local.delete("ali.qr");
@@ -170,7 +171,7 @@ export default function createSpider(site) {
     }
 
     async function createAliQr() {
-        const response = await net.http(
+        const response = await compatHttp(
             "https://passport.aliyundrive.com/newlogin/qrcode/generate.do?appName=aliyun_drive&fromSite=52&appName=aliyun_drive&appEntrance=web&isMobile=false&lang=zh_CN&returnUrl=&bizParams=&_bx-v=2.0.31",
             {headers: {"User-Agent": UA}, timeout: TIMEOUT, callTimeout: TIMEOUT});
         assertHttp(response, "阿里二维码生成");

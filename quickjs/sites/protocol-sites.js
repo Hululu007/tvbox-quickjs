@@ -1,13 +1,14 @@
+import {compatHttp, compatJson} from "../lib/runtime.js";
+
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const TIMEOUT = 15000;
 
 function createSpider(site) {
-    const key = String(site && site.key || "");
     let adapter;
 
     function init(ext) {
         const parsed = parseExt(ext);
-        const selected = key || String(parsed.key || parsed.adapter || "");
+        const selected = String(parsed.key || parsed.adapter || parsed.provider || site && site.key || "");
         const factory = factories[selected];
         if (!factory) throw new Error(`Protocol adapter 不支持 Site.key: ${selected}`);
         adapter = factory(parsed, site || {});
@@ -719,7 +720,7 @@ async function json(url, options) {
 }
 
 async function http(url, options) {
-    const value = await net.http(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
+    const value = await compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
     return value;
 }
 

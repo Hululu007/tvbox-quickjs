@@ -1,3 +1,8 @@
+import createAliSpider from "./netdisk-ali.js";
+import createBaiduSpider from "./netdisk-baidu.js";
+import createQuarkSpider from "./netdisk-quark-uc.js";
+import {compatHttp, compatJson} from "../lib/runtime.js";
+
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 const TIMEOUT = 12000;
 const PROVIDERS = {
@@ -355,7 +360,7 @@ function headersFor(base, referer) {
 }
 
 async function text(url, options) {
-    const response = await net.http(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
+    const response = await compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
     assertHttp(response, url);
     return String(response.content || "");
 }
@@ -437,7 +442,4 @@ function uniqueCards(rows) {
         return true;
     });
 }
-import createAliSpider from "./netdisk-ali.js";
-import createBaiduSpider from "./netdisk-baidu.js";
-import createQuarkSpider from "./netdisk-quark-uc.js";
 
