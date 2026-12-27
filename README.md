@@ -41,7 +41,7 @@
 
 在 FongMi TVBox / OK影视中订阅：
 
-`https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ff417cec/config.json`
+`https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/18dfbae9/config.json`
 
 脚本同时兼容：
 
