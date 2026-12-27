@@ -11,7 +11,9 @@ const CONFIG_FILES = (process.env.CONFIG_FILES || "config.json,jsm-quickjs.json"
 const PER_SITE_MS = positiveInteger(process.env.PER_SITE_MS, 25000);
 const CONCURRENCY = positiveInteger(process.env.CONCURRENCY, 4);
 const DETAIL_LIMIT = positiveInteger(process.env.DETAIL_LIMIT, 1);
+const PLAYBACK_LIMIT = positiveInteger(process.env.PLAYBACK_LIMIT, 1);
 const SEARCH_WORD = process.env.SEARCH_WORD || "测试";
+const SITE_KEYS = new Set((process.env.SITE_KEYS || "").split(",").filter(Boolean));
 const localStores = new Map();
 const failures = [];
 const results = [];
@@ -26,8 +28,9 @@ for (const configPath of CONFIG_FILES) {
     const keys = config.sites.map((site) => String(site.key || ""));
     assert(keys.every(Boolean), `${configPath}: empty site key`);
     assert(new Set(keys).size === keys.length, `${configPath}: duplicate site keys`);
-    for (const site of config.sites) validateSite(configPath, site);
-    const queue = config.sites.map((site) => () => testSite(configPath, site));
+    const selectedSites = SITE_KEYS.size ? config.sites.filter((site) => SITE_KEYS.has(String(site.key))) : config.sites;
+    for (const site of selectedSites) validateSite(configPath, site);
+    const queue = selectedSites.map((site) => () => testSite(configPath, site));
     await runPool(queue, CONCURRENCY);
     for (const live of config.lives || []) results.push(await testLive(configPath, live));
 }
@@ -91,9 +94,30 @@ async function testSite(configPath, site) {
         }
         row.phase = "home";
         const home = parseResult(await withTimeout(Promise.resolve(spider.home(true)), PER_SITE_MS, "home"));
-        const list = Array.isArray(home && home.list) ? home.list : [];
+        let list = Array.isArray(home && home.list) ? home.list : [];
         row.classes = Array.isArray(home && home.class) ? home.class.length : 0;
         row.homeItems = list.length;
+        if (typeof spider.homeVod === "function") {
+            row.phase = "homeVod";
+            const recommended = parseResult(await withTimeout(
+                Promise.resolve(spider.homeVod()),
+                PER_SITE_MS,
+                "homeVod",
+            ));
+            row.homeVodItems = Array.isArray(recommended && recommended.list) ? recommended.list.length : 0;
+            if (!list.length && row.homeVodItems) list = recommended.list;
+        }
+        if (home.class && home.class.length && typeof spider.category === "function") {
+            row.phase = "category";
+            const category = parseResult(await withTimeout(
+                Promise.resolve(spider.category(String(home.class[0].type_id || ""), "1", true, {})),
+                PER_SITE_MS,
+                "category",
+            ));
+            row.categoryItems = Array.isArray(category && category.list) ? category.list.length : 0;
+            if (!list.length && row.categoryItems) list = category.list;
+        }
+        let searchList = [];
         if (site.searchable && typeof spider.search === "function" && !site.reason) {
             row.phase = "search";
             const searched = parseResult(await withTimeout(
@@ -101,9 +125,12 @@ async function testSite(configPath, site) {
                 PER_SITE_MS,
                 "search",
             ));
-            row.searchItems = Array.isArray(searched && searched.list) ? searched.list.length : 0;
+            searchList = Array.isArray(searched && searched.list) ? searched.list : [];
+            row.searchItems = searchList.length;
         }
-        const detailCandidate = list.find((item) => item && item.vod_id && !item.style?.type?.includes("input"));
+        const detailCandidate = (searchList.length ? searchList : list)
+            .find((item) => item && item.vod_id && !item.style?.type?.includes("input"));
+        let detailItem = null;
         if (detailCandidate && typeof spider.detail === "function" && DETAIL_LIMIT > 0) {
             row.phase = "detail";
             const detailed = parseResult(await withTimeout(
@@ -112,9 +139,40 @@ async function testSite(configPath, site) {
                 "detail",
             ));
             row.detailItems = Array.isArray(detailed && detailed.list) ? detailed.list.length : 0;
+            detailItem = Array.isArray(detailed && detailed.list) ? detailed.list[0] : null;
+            if (!detailItem) row.status = "empty-detail";
         }
-        row.status = "ok";
-        if (!row.homeItems && !row.classes && !row.searchItems && !row.detailItems) row.status = "empty";
+        if (detailItem && typeof spider.play === "function" && PLAYBACK_LIMIT > 0) {
+            const episode = selectEpisode(detailItem);
+            if (episode) {
+                row.phase = "play";
+                row.playFlag = episode.flag;
+                row.playIdKind = idKind(episode.id);
+                const played = parseResult(await withTimeout(
+                    Promise.resolve(spider.play(episode.flag, episode.id, [])),
+                    PER_SITE_MS,
+                    "play",
+                ));
+                row.playParse = Number(played && played.parse || 0);
+                const media = playbackUrl(played);
+                if (!media) throw new Error("play returned no media URL");
+                row.mediaKind = idKind(media);
+                if (row.playParse === 1) {
+                    row.status = "sniff-required";
+                } else {
+                    const probe = await probePlayback(media, played && played.header || {});
+                    row.stream = probe;
+                    row.status = probe.ok ? "ok" : "upstream-error";
+                    if (!probe.ok) row.message = probe.message;
+                }
+            } else if (!detailItem.vod_tag || detailItem.vod_tag !== "folder") {
+                row.status = "no-playback";
+            }
+        }
+        if (row.status === "unknown") {
+            row.status = "ok";
+            if (!row.homeItems && !row.classes && !row.searchItems && !row.detailItems) row.status = "empty";
+        }
     } catch (error) {
         Object.assign(row, classifyError(error));
         row.message = safeMessage(error);
@@ -296,6 +354,112 @@ function classifyError(error) {
     return {status: "plugin-error"};
 }
 
+function selectEpisode(vod) {
+    const from = String(vod && vod.vod_play_from || "").split("$$$");
+    const groups = String(vod && vod.vod_play_url || "").split("$$$");
+    for (let index = 0; index < groups.length; index++) {
+        const first = String(groups[index] || "").split("#").find(Boolean);
+        if (!first) continue;
+        const separator = first.indexOf("$");
+        return {
+            flag: String(from[index] || from[0] || ""),
+            id: separator < 0 ? first : first.slice(separator + 1),
+        };
+    }
+    return null;
+}
+
+function playbackUrl(value) {
+    if (typeof value === "string") return value.trim();
+    if (!value || typeof value !== "object") return "";
+    const direct = value.url;
+    if (typeof direct === "string") return direct.trim();
+    const qualities = direct && direct.values;
+    if (Array.isArray(qualities) && qualities.length) {
+        const index = Number(direct.position || 0);
+        return String(qualities[index] && qualities[index].v || qualities[0] && qualities[0].v || "");
+    }
+    if (Array.isArray(value.urls) && value.urls.length) return String(value.urls[0].url || value.urls[0] || "");
+    return "";
+}
+
+async function probePlayback(url, header) {
+    if (/^magnet:/i.test(url)) return {ok: true, kind: "magnet", message: "magnet URI parsed"};
+    if (/^push:/i.test(url)) throw new Error("needs-auth: playback remains push:// after cloud resolution");
+    if (!/^https?:\/\//i.test(url)) throw new Error("play returned non-HTTP URL: " + idKind(url));
+    const headers = normalizeHeaders(header);
+    const result = await probeHttp(url, headers);
+    if (/\.m3u8(?:[?#]|$)/i.test(url) || /#EXTM3U/.test(result.sample)) {
+        const segment = firstPlaylistUri(result.sample);
+        if (segment) {
+            const segmentUrl = new URL(segment, url).href;
+            let segmentResult = await probeHttp(segmentUrl, headers);
+            if (/#EXTM3U/.test(segmentResult.sample)) {
+                const nested = firstPlaylistUri(segmentResult.sample);
+                if (nested) segmentResult = await probeHttp(new URL(nested, segmentUrl).href, headers);
+            }
+            return {ok: segmentResult.ok, kind: "hls", code: result.code, segmentCode: segmentResult.code, message: segmentResult.message};
+        }
+        return {ok: result.ok, kind: "hls", code: result.code, message: result.message};
+    }
+    return {ok: result.ok, kind: "media", code: result.code, bytes: result.bytes, type: result.type, message: result.message};
+}
+
+async function probeHttp(url, headers) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PER_SITE_MS);
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            headers: Object.assign({}, headers || {}, {"Range": "bytes=0-4095"}),
+            signal: controller.signal,
+            redirect: "follow",
+        });
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const sample = new TextDecoder("utf-8").decode(bytes.slice(0, Math.min(bytes.length, 65536)));
+        return {
+            ok: response.ok || response.status === 206,
+            code: response.status,
+            bytes: bytes.byteLength,
+            type: response.headers.get("content-type") || "",
+            sample,
+            message: response.ok || response.status === 206 ? "" : `media HTTP ${response.status}`,
+        };
+    } catch (error) {
+        return {ok: false, code: 0, bytes: 0, sample: "", message: safeMessage(error)};
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function firstPlaylistUri(text) {
+    for (const line of String(text || "").split(/\r?\n/)) {
+        const value = line.trim();
+        if (value && !value.startsWith("#")) return value;
+    }
+    return "";
+}
+
+function idKind(value) {
+    const text = String(value || "");
+    if (/^magnet:/i.test(text)) return "magnet";
+    if (/^push:\/\//i.test(text)) return "push";
+    if (/^https?:\/\//i.test(text)) return /\.m3u8(?:[?#]|$)/i.test(text) ? "hls" : "http";
+    if (/^[a-z]+:/.test(text)) return text.split(":")[0];
+    return "opaque";
+}
+
+function normalizeHeaders(value) {
+    if (value && typeof value === "object" && !Array.isArray(value)) return value;
+    if (typeof value === "string") {
+        try {
+            const parsed = JSON.parse(value);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+        } catch (_) { }
+    }
+    return {};
+}
+
 function parseResult(value) {
     if (typeof value === "string") {
         try { return JSON.parse(value); }
@@ -348,14 +512,22 @@ function summary(report) {
         "",
         `Fatal validation failures: **${report.failures.length}**`,
         "",
-        "| Site | Status | Phase | Time | Message |",
-        "|---|---|---|---:|---|",
+        "| Site | Status | Home/Class | Category | Search | Detail | Play/Stream | Time | Message |",
+        "|---|---|---:|---:|---:|---:|---|---:|---|",
         ...report.results
             .filter((row) => row.status !== "ok")
             .slice(0, 200)
-            .map((row) => `| ${escapeCell(row.name || row.key)} | ${row.status} | ${row.phase} | ${row.milliseconds || 0}ms | ${escapeCell(row.message || "")} |`),
+            .map((row) => `| ${escapeCell(row.name || row.key)} | ${row.status} | ${(row.homeItems ?? "-")}/${(row.classes ?? "-")} | ${row.categoryItems ?? "-"} | ${row.searchItems ?? "-"} | ${row.detailItems ?? "-"} | ${playSummary(row)} | ${row.milliseconds || 0}ms | ${escapeCell(row.message || "")} |`),
     ];
     return lines.join("\n") + "\n";
+}
+
+function playSummary(row) {
+    if (row.status === "sniff-required") return "sniff";
+    if (!row.stream) return row.playIdKind || "-";
+    const stream = row.stream;
+    return [row.mediaKind || stream.kind, stream.code, stream.segmentCode]
+        .filter((value) => value != null && value !== "").join("/");
 }
 
 function pathToFileURL(file) {

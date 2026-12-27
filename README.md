@@ -71,10 +71,13 @@ python3 -m json.tool config.json >/dev/null
 
 1. 校验 JSON、唯一站点 key、无 `spider/csp_/jar/py` 依赖。
 2. 使用 `node --check` 验证全部自有 QuickJS 模块。
-3. 对每个站点执行 `init/home`，并尽量执行搜索和详情。
-4. 将每站结果分类为 `ok`、`empty`、`needs-auth`、`timeout`、
-   `upstream-error`、`plugin-error` 或 `invalid`。
-5. 上传 `artifacts/quickjs-report.json`，并在 Job Summary 展示失败摘要。
+3. 对每个站点执行 `init/home/homeVod/category`，并对可搜索站点执行搜索。
+4. 取搜索或分类结果进入详情，解析第一条播放地址。
+5. M3U8 会继续下载首个媒体分片；MP4/直链会发起 Range 请求确认流可读。
+6. 将每站结果分类为 `ok`、`empty`、`empty-detail`、`no-playback`、
+   `sniff-required`、`needs-auth`、`timeout`、`upstream-error`、
+   `plugin-error` 或 `invalid`。
+7. 上传 `artifacts/quickjs-report.json`，并在 Job Summary 展示失败摘要。
 
 只有仓库本身的配置、模块语法或运行时初始化错误会使 Action 失败。网盘未授权、
 上游 403/502/503、超时等第三方状态只记录在报告中，便于持续观察真实可用率。
@@ -93,5 +96,6 @@ CONFIG_FILES=config.json,jsm-quickjs.json \
 CONCURRENCY=4 \
 PER_SITE_MS=25000 \
 DETAIL_LIMIT=1 \
+PLAYBACK_LIMIT=1 \
 npm run test:quickjs
 ```

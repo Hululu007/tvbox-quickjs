@@ -23,9 +23,10 @@ jobs:
       - run: npm ci
       - name: Validate modules and smoke-test sites
         env:
-          CONCURRENCY: 4
-          PER_SITE_MS: 25000
+          CONCURRENCY: 6
+          PER_SITE_MS: 20000
           DETAIL_LIMIT: 1
+          PLAYBACK_LIMIT: 1
         run: npm run test:quickjs
       - name: Upload QuickJS report
         if: always()
