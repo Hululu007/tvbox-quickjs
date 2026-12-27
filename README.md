@@ -4,7 +4,7 @@
 
 ## 当前实现
 
-- 27 个影视、动漫、音乐、体育、直播站点
+- 25 个影视、动漫、音乐、体育、直播站点
 - 10 个网盘扫码登录、阿里、夸克、UC、百度、搜索与推送入口
 - 5 个直播清单
 - 纯 QuickJS 站点不包含 `jar`、`dex` 或 Native 依赖
@@ -41,7 +41,7 @@
 
 在 FongMi TVBox / OK影视中订阅：
 
-`https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/18dfbae9/config.json`
+`https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/5096fa31/config.json`
 
 脚本同时兼容：
 
