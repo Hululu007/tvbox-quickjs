@@ -19,10 +19,10 @@ export async function compatHttp(url, options) {
     const requestOptions = Object.assign({}, opts, {
         method,
         headers,
-        data: body,
         body,
-        postType: opts.postType || (opts.data && typeof opts.data === "object" ? "form" : undefined),
     });
+    delete requestOptions.data;
+    delete requestOptions.postType;
     const value = request(url, requestOptions);
     return normalizeResponse(await value);
 }

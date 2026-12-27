@@ -283,11 +283,14 @@ function createBttwoo(options) {
     }
     async function play(id) {
         const params = formDecode(id);
-        const v = String(params.playUrl || "").replace(/^.*play\//, "");
+        const raw = String(id || "");
+        const rawPlay = raw.match(/(?:^|\/)play\/([A-Za-z0-9_-]+)/);
+        const v = String(params.playUrl || rawPlay && rawPlay[1] || raw.replace(/^play\//, "")).replace(/^.*play\//, "");
         const p = params.play_id || "";
         const user = String(params.userlink || "");
         const t = String(Date.now());
-        if (!v) throw new Error("Bttwoo playback id lacks playUrl");
+        if (/^https?:\/\/.*\.(?:m3u8|mp4)(?:[?#]|$)/i.test(raw)) return media(raw, {headers});
+        if (!v) return {parse: 1, jx: 0, url: raw.startsWith("http") ? raw : absolute(host, raw), header: headers};
         if (!p) {
             const page = absolute(host, v.startsWith("play/") ? v : "play/" + v);
             return {parse: 1, jx: 0, url: page, header: headers};

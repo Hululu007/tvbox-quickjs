@@ -200,46 +200,6 @@
       "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
-      "key": "t4cheese",
-      "name": "影视｜奶酪",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/protocol-sites.js",
-      "ext": {
-        "siteUrl": "http://api.dyttcj.com/api.php/provide/vod/from/dyttm3u8/at/m3u8/",
-        "type": 1,
-        "playFromName": "dyttm3u8=专线",
-        "categories": [
-          "动作片",
-          "喜剧片",
-          "爱情片",
-          "科幻片",
-          "恐怖片",
-          "战争片",
-          "国产剧",
-          "香港剧",
-          "韩国剧",
-          "欧美剧",
-          "记录片",
-          "台湾剧",
-          "日本剧",
-          "海外剧",
-          "泰国剧",
-          "大陆综艺",
-          "港台综艺",
-          "日韩综艺",
-          "动画片",
-          "国产动漫",
-          "日韩动漫",
-          "港台动漫",
-          "欧美动漫"
-        ],
-        "adapter": "t4cheese"
-      },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0
-    },
-    {
       "key": "alllive",
       "name": "直播｜一直播",
       "type": 3,
@@ -248,9 +208,10 @@
         "url": "https://live.muxia.site",
         "adapter": "alllive"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 1,
+      "reason": "直播上游搜索不稳定；保留直播分类、详情与播放"
     },
     {
       "key": "music",
@@ -444,19 +405,6 @@
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
       "ext": {
         "adapter": "jianpian"
-      },
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "reason": "上游搜索接口受限；保留分类、详情与播放"
-    },
-    {
-      "key": "pidan",
-      "name": "影视｜皮蛋",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
-      "ext": {
-        "adapter": "pidan"
       },
       "searchable": 0,
       "quickSearch": 0,

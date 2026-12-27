@@ -431,6 +431,7 @@ function createNetdiskAdapter(provider, ext) {
     }
 
     function requireCookie() {
+        if (!cookie) cookie = firstValue(compatEnvGet(cookieKey), readWebCookie(provider));
         if (!cookie) cookie = readWebCookie(provider);
         if (!cookie) {
             throw new Error(providerName + " 尚未登录：打开“网盘登录中心”扫码登录后再同步；也可填写 ext." + cookieKey);

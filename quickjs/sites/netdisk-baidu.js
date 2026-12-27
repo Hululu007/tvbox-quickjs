@@ -339,6 +339,14 @@ export default function createSpider(site) {
     }
 
     async function requireAuth() {
+        if (!cookie) {
+            cookie = normalizeCookie(first(
+                compatEnvGet("baidu_cookie"),
+                options.baidu_cookie,
+                options.cookie,
+                readWebCookie()
+            ), options.bduss, options.stoken);
+        }
         if (!cookie) cookie = normalizeCookie(readWebCookie());
         if (cookie) {
             const hasBduss = /(?:^|;\s*)BDUSS=[^;]+/i.test(cookie);
