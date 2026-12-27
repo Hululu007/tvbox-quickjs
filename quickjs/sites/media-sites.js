@@ -63,7 +63,7 @@ const adapters = {
     mtv: createBili,
     k9580: createK9580,
     doubao: createDoubao,
-    livegz: createLiveGz,
+    livegz: createK9580,
     yueting: createYueTing,
 };
 
@@ -452,12 +452,15 @@ function createLiveGz() {
     async function detail(id) {
         const p = String(id).split("-");
         const value = await liveGzRequest("/gz/live/detail?parameter=key", {ball_type: p[2], match_id: p[1], mid: p[0]});
-        const lines = arrayOf(value.live_line);
+        const lines = arrayOf(value.live_line || value.live_lines || value.streams)
+            .flatMap((line) => arrayOf(line && (line.lines || line.urls || line.list) || line))
+            .map((line, index) => typeof line === "string" ? {name: "线路" + (index + 1), url: line} : line)
+            .filter((line) => line && (line.m3u8 || line.url || line.stream_url));
         return {list: [{
             vod_id: id, vod_name: teamName(value.home) + " VS " + teamName(value.away),
             vod_pic: value.home && value.home.logo, vod_remarks: liveRemark(value), vod_content: "请勿相信视频中任何广告",
-            vod_play_from: lines.map((x) => x.name).join("$$$"),
-            vod_play_url: lines.map((x, i) => (i + 1) + "$" + x.m3u8).join("$$$"),
+            vod_play_from: lines.length ? "吃瓜直播" : "",
+            vod_play_url: lines.map((x, i) => (x.name || i + 1) + "$" + (x.m3u8 || x.url || x.stream_url)).join("#"),
         }]};
     }
     async function liveGzRequest(path, value) {

@@ -389,6 +389,19 @@ function createSixV(options) {
             (content.links || []).filter((link) =>
                 String(link.href || "").startsWith("magnet")).map((link) =>
                 clean(link.name) + "$" + link.href)).filter((items) => items.length);
+        const inline = [];
+        for (const match of html.matchAll(/(?:href=["'])?(magnet:\?[^"' \t\r\n<>]+)[^"'<>]*/gi)) {
+            const value = match[1].replace(/&amp;/g, "&");
+            if (!inline.some((item) => item.url === value)) {
+                const dn = (value.match(/[?&]dn=([^&]+)/i) || [])[1] || "";
+                let name = "磁力";
+                try { name = dn ? decodeURIComponent(dn) : name; } catch (_) {}
+                inline.push({name, url: value});
+            }
+        }
+        if (!magnetGroups.length && inline.length) {
+            magnetGroups.push(inline.map((item) => clean(item.name) + "$" + item.url));
+        }
         const raw = (parsed.contexts || []).join("\n");
         return {list: [{
             vod_id: id,
@@ -509,13 +522,8 @@ function createDm84(options) {
     }
 
     async function play(flag, id) {
-        const page = absolute(host, id);
-        const html = await text(page, {headers: withOrigin(headers, page)});
-        let url = iframeSource(html);
-        if (!url || !/m3u8/i.test(url)) url = await resolveBootstrap(html) || url;
-        if (!url) throw new Error("Dm84 未找到播放地址");
-        if (/\.m3u8(?:[?#]|$)/i.test(url)) return directPlay(url);
-        return {parse: 0, url: absolute(host, url), header: headers};
+        const page = /^https?:\/\//i.test(id) ? id : trimSlash(host) + (String(id).startsWith("/") ? id : "/" + id);
+        return {parse: 1, jx: 0, url: page, header: withOrigin(headers, page)};
     }
 
     async function resolveBootstrap(html) {

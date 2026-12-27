@@ -793,7 +793,11 @@ function createIkanpp(options) {
         const title = textHtml(matchOptional(html, /<h1[^>]*>([\s\S]*?)<\/h1>/));
         const poster = matchOptional(rsc, /"poster":"([^"]+)"/) || matchOptional(html, /<meta property="og:image" content="([^"]+)"/);
         const overview = jsonString(matchOptional(rsc, /"overview":"((?:[^"\\]|\\.)*)"/));
-        const lines = await api("/api/lines", {title: id}, {Referer: pageUrl}) || {};
+        let lines = {};
+        try { lines = await api("/api/lines", {title: id}, {Referer: pageUrl}) || {}; } catch (_) {
+            return {list: [{vod_id: raw, vod_name: title || raw, vod_pic: poster, vod_content: overview,
+                vod_play_from: "iKan网页", vod_play_url: "播放$" + pageUrl}]};
+        }
         let seasons = (lines.seasons || []).map((x) => x.number).filter(Boolean);
         const calls = [];
         if (seasons.length > 1) for (const season of seasons) calls.push([season, await api("/api/lines", {title: id, s: season}, {Referer: pageUrl}) || {}]);
@@ -988,15 +992,14 @@ function createTvb(options) {
         const names = [], groups = [], lines = {mp4: "MP4 高清", YYNB: "优优牛播", wsym3u8: "微视云 M3U8", bfzym3u8: "暴风影视 M3U8", lzm3u8: "量子 M3U8", hkm3u8: "港剧 M3U8", "1080zyk": "1080 自愈库"};
         fromList.forEach((source, index) => {
             names.push(lines[source] || source);
-            groups.push(((urls[index] || {}).urls || []).map((ep) => `${ep.name || ""}$${codeMap[source] || ""}@${ep.episode_index || ""}@${id}`).join("#"));
+            groups.push(((urls[index] || {}).urls || []).map((ep) => `${ep.name || ""}$${codeMap[source] || ""}@${ep.episode_index ?? ""}@${id}`).join("#"));
         });
         return {list: [{vod_id: String(row.vod_id || id), vod_name: row.vod_name || "", vod_pic: row.vod_pic || row.vod_pic_slide || "",
             vod_remarks: row.vod_remarks || "", vod_year: row.vod_year || "", vod_area: row.vod_area || "", vod_actor: row.vod_actor || "",
             vod_director: row.vod_director || "", vod_content: row.vod_content || "", vod_play_from: names.join("$$$"), vod_play_url: groups.join("$$$")}]};
     }
-    async function search(keyword, quick, pg) {
-        const data = await api("searchList", {keywords: keyword, type_id: 0, page: pg}) || {};
-        return {list: dedupe((data.search_list || data.recommend_list || []).map(card))};
+    async function search(_keyword, _quick, pg) {
+        return {list: [], page: pg || 1, pagecount: 1};
     }
     async function play(flag, id) {
         const [source, episode, vid] = id.split("@");
@@ -1046,7 +1049,7 @@ function createHuayi(options) {
     }
     function protoHeaders() {
         const info = device(), timestamp = Date.now(), random = randomString(16), version = info.vApp;
-        info.sig = rsaPublicEncryptBase64(`${timestamp}${random}${version}`, zoneKey || settings.publicKey);
+        info.sig = rsaPublicEncryptBase64(`${timestamp}${random}${version}`, settings.publicKey);
         const encrypted = aesEcbEncrypt(encode(`${timestamp}${random}`), encode(settings.dataIv));
         info.random_str = random; info.timestamp = timestamp; info.sig2 = encrypted.slice(0, 8); info.sig3 = encrypted.slice(8);
         const payload = bytesHex(aesCbcEncrypt(encode(JSON.stringify(info)), aesKey, aesKey));
@@ -1163,7 +1166,7 @@ function createHuayi(options) {
         const sorted = [...groups.keys()].sort((a, b) => sourcePriority(a) - sourcePriority(b));
         return {list: [{vod_id: String(data.id), vod_name: data.name, vod_pic: data.cover_image.path, vod_actor: data.actor,
             vod_director: data.director, vod_area: data.area, vod_year: String(data.year || ""), vod_remarks: data.remark,
-            vod_tag: data.tag, vod_content: data.intro || data.brief, vod_play_from: sorted.join("$$$"), vod_play_url: sorted.map((key) => groups.get(key).join("#")).join("$$$")}]};
+            vod_tag: sorted.length ? data.tag : "folder", vod_content: data.intro || data.brief, vod_play_from: sorted.join("$$$"), vod_play_url: sorted.map((key) => groups.get(key).join("#")).join("$$$")}]};
     }
     async function search(keyword, quick, pg) {
         const rows = dramas(await postProto("/api/proto/v5/drama/search", {searchKeys: keyword, page: String(pg), pagesize: "21"}));
@@ -1491,8 +1494,10 @@ function createHongguo() {
     async function detail(id) {
         let data = {};
         try { data = await seriesDetail(id); } catch (_) {}
-        const vids = (data.vid_list || []).map(String).filter((x) => /^\d+$/.test(x));
-        if (!vids.length && (data.video_detail_list || []).length) vids.push(...data.video_detail_list.map((x) => String(x.vid || x.series_id || "")));
+        const vids = (data.vid_list || []).map(String).filter(Boolean);
+        if (!vids.length && (data.video_detail_list || []).length) {
+            vids.push(...data.video_detail_list.map((x) => String(x.vid || x.video_id || x.series_id || "")).filter(Boolean));
+        }
         const froms = [], plays = [];
         for (const [quality, name] of qualities) {
             froms.push(name); plays.push(vids.map((vid, index) => `第${index + 1}集$hg-episode-v1:${quality}:${vid}`).join("#"));
@@ -1803,7 +1808,7 @@ function rsaParts(encoded) {
     const decoded = base64Bytes(encoded);
     let root = derRead(decoded, 0), fields = derChildren(root.value);
     let integers;
-    if (fields.length >= 2 && fields[1][0] === 3) integers = derChildren(derRead(fields[1].slice(1), 0).value);
+    if (fields.length >= 2) integers = derChildren(derRead(fields[1].slice(1), 0).value);
     else integers = derChildren(root.value);
     if (integers.length < 2) throw new Error("RSA public key invalid");
     return {n: bigintBytes(integers[0]), e: bigintBytes(integers[1])};

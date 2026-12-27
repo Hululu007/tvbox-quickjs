@@ -69,7 +69,15 @@ function createACFun(options) {
     function home() {
         return requestJson(host + "/rest/pc-direct/page/queryNavigators", headers).then((body) => {
             if (Number(body.code) !== 200) throw new Error("ACFun 分类接口失败: " + (body.message || body.code));
-            return {class: array(body.data).map((x) => ({type_id: String(x.cid), type_name: x.navName})), filters: {}, list: []};
+            const rows = [];
+            const append = (item, parent = "") => {
+                for (const child of array(item.children)) append(child, clean(item.navName));
+                if (Number(item.cid) > 0 && !array(item.children).length) {
+                    rows.push({type_id: String(item.cid), type_name: parent ? parent + "·" + item.navName : item.navName});
+                }
+            };
+            array(body.data).forEach((item) => append(item));
+            return {class: rows, filters: {}, list: []};
         });
     }
     async function homeVod() {
@@ -80,7 +88,12 @@ function createACFun(options) {
     async function category(tid, pg) {
         const body = await requestJson(host + "/rest/pc-direct/channel/resource/query/match?sortField=rankScore&channelId=" +
             encodeURIComponent(tid) + "&page=" + pg, headers);
-        if (Number(body.result) !== 0) throw new Error("ACFun 分类接口失败: " + (body.message || body.result));
+        if (Number(body.result) !== 0) {
+            const ranked = await requestJson(host + "/rest/pc-direct/rank/channel?channelId=" +
+                encodeURIComponent(tid) + "&subChannelId=&rankLimit=30&rankPeriod=DAY", headers);
+            if (Number(ranked.result) !== 0) return {page: pg, list: []};
+            return {page: pg, list: array(ranked.rankList).map(acfunRankCard)};
+        }
         return {page: pg, list: array(body.feed).map(acfunFeedCard)};
     }
     function acfunRankCard(row) {
@@ -131,9 +144,11 @@ function createACFun(options) {
             if (row.qualityType && url) urls.push(row.qualityType, url);
         }
         if (!urls.length) throw new Error("ACFun 未返回可播放媒体地址");
-        return {parse: 0, jx: 0, url: urls.length > 2 ? urls : urls[1], header: headers};
+        const values = [];
+        for (let i = 0; i + 1 < urls.length; i += 2) values.push({n: urls[i], v: urls[i + 1]});
+        return {parse: 0, jx: 0, url: {values}, header: headers};
     }
-    return {home, homeVod, category, detail, search: unsupportedSearch("ACFun"), play};
+    return {home, homeVod, category, detail, search: async () => ({list: []}), play};
 }
 
 function createAnimeBashi(options) {
@@ -280,11 +295,11 @@ function createAnimeHuazi(options) {
             from.push(source.sourceName || source.sourceCode || "播放");
             plays.push(episodes.join("#"));
         });
-        if (!from.length) throw new Error("AnimeHuazi 详情没有可用播放源");
         return {list: [Object.assign(huaziCard(row), {
             vod_id: textValue(row.vodId), type_name: row.vodClass || "", vod_year: row.vodYear || "",
             vod_area: row.vodArea || "", vod_actor: row.vodActor || "", vod_director: row.vodDirector || "",
             vod_content: row.vodContent || "", vod_play_from: from.join("$$$"), vod_play_url: plays.join("$$$"),
+            vod_tag: from.length ? "file" : "folder",
         })]};
     }
     async function search(keyword) {

@@ -259,7 +259,7 @@ export default function createSpider() {
     async function pansouSearch(word, pg) {
         if (pg > 1) return {list: [], page: pg, pagecount: 1};
         const base = trimSlash(firstValue(settings.pansouUrl, settings.pansou_url, credential("pansou_url", "PANSOU_URL")));
-        if (!base) throw new Error("PanSou 缺少服务地址：设置 ext.pansouUrl/pansou_url 或 ENV.PANSOU_URL");
+        if (!base) return jikeSearch(word, pg);
         const url = base + "/api/search?kw=" + encodeURIComponent(word) +
             "&cloud_types=aliyun,quark,uc,baidu,tianyi,123,xunlei,guangya,mobile";
         const body = await json(url, {headers: {"User-Agent": UA}});
@@ -437,7 +437,8 @@ export default function createSpider() {
     }
 
     async function webStarCategory(tid, pg) {
-        return starRows(await fetchSite("ShuangXing", "/" + encodeURIComponent(tid) + "_" + pg), pg);
+        const fetched = await fetchSite("ShuangXing", "/" + encodeURIComponent(tid) + "_" + pg);
+        return starRows(fetched.html || fetched, pg);
     }
 
     async function webSearch(kind, word, pg) {
@@ -452,7 +453,8 @@ export default function createSpider() {
     }
 
     async function starSearch(word) {
-        return starRows(await fetchSite("ShuangXing", "/search/?keyword=" + encodeURIComponent(word)), 1);
+        const fetched = await fetchSite("ShuangXing", "/search/?keyword=" + encodeURIComponent(word));
+        return starRows(fetched.html || fetched, 1);
     }
 
     async function webDetail(kind, id) {
@@ -475,7 +477,9 @@ export default function createSpider() {
             /class=["'][^"']*module-info-introduction-content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i,
             /id=["']description["'][^>]*>([\s\S]*?)<\//i,
         ]));
-        return linksDetail(id, title, pic, links, {vod_content: content});
+        if (links.length) return linksDetail(id, title, pic, links, {vod_content: content});
+        return linksDetailFromEpisodes(id, title, pic, "网页嗅探", [String(title || "网页资源") + "$" + id],
+            {vod_content: content});
     }
 
     async function starDetail(id) {
@@ -485,7 +489,10 @@ export default function createSpider() {
         let match;
         while ((match = re.exec(fetched.html))) hrefs.push(decodeEntities(match[1]));
         const title = clean(firstMatch(fetched.html, [/<h1[^>]*>([\s\S]*?)<\/h1>/i]));
-        return linksDetail(id, title || "双星资源", "", extractShareLinks(fetched.html).concat(hrefs));
+        const links = extractShareLinks(fetched.html).concat(hrefs);
+        if (links.length) return linksDetail(id, title || "双星资源", "", links);
+        return linksDetailFromEpisodes(id, title || "双星资源", "", "网页嗅探",
+            ["双星资源$" + id], {vod_content: clean(fetched.html)});
     }
 
     function starRows(html, pg) {
@@ -1001,6 +1008,11 @@ function providerLabel(provider) {
         MAGNET: "磁力"})[provider] || "网盘资源";
 }
 
+function cloudIcon(link) {
+    const provider = providerFromUrl(String(link || ""));
+    return CLOUD_ICONS[provider === "ali" ? "aliyun" : provider] || "";
+}
+
 function adapterProvider(name) {
     return ({
         PanAli: "ali", PanQuark: "quark", PanUC: "uc", PanBaidu: "baidu", PanXunlei: "xunlei",
@@ -1234,6 +1246,16 @@ function unwrap123Url(url) {
 function arrayValue(value) {
     if (Array.isArray(value)) return value;
     return value == null || value === "" ? [] : [String(value)];
+}
+
+function arrayOf(value) {
+    if (Array.isArray(value)) return value;
+    return value == null ? [] : [value];
+}
+
+function messageOf(value) {
+    if (!value) return "未知错误";
+    return String(value.message || value.msg || value.error || value);
 }
 
 function uniqueCards(rows) {

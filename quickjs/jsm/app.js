@@ -609,12 +609,12 @@ async function appYQK() {
     return {
         async home(){const x=await post("/v2/api/home/header");return {class:(x.channeList||[]).filter(x=>!["短剧","体育"].includes(x.channelName)).map(x=>({type_id:x.channelId,type_name:x.channelName}))};},
         homeVod:async()=>({list:[]}),
-        async category(tid,pg){const x=await post("/v2/api/channel/topicListView",{channelId:tid});return {page:pg,list:(x.topicList||[]).flatMap(t=>t.vodList||[]).map(card)};},
+        async category(tid,pg){const x=await post("/v2/api/channel/topicListView",{channelId:tid})||{};return {page:pg,list:((x.topicList||[])).flatMap(t=>t.vodList||[]).map(card)};},
         async detail(id){const x=await post("/v2/api/vodInfo/index",{vodId:id}),from=[],urls=[];
             for(const p of x.playerList||[]){from.push(`${p.playerName}共(${p.totalEpCount})集`);urls.push((p.epList||[]).map(e=>`${e.epName}$${e.epId}`).join("#"));}
             return {list:[Object.assign(vod(x),{vod_id:id,vod_name:x.vodName,vod_pic:x.coverImg,vod_remarks:x.updateRemark,
                 vod_actor:(x.actorList||[]).map(a=>a.vodWorkerName).join(" "),vod_play_from:from.join("$$$"),vod_play_url:urls.join("$$$")})]};},
-        async search(keyword){const x=await post("/v1/api/search/search",{keyword,nextCount:"15"});return {list:(x.items||[]).filter(x=>!String(x.flags).includes("短剧")).map(card)};},
+        async search(keyword){const x=await post("/v1/api/search/search",{keyword,nextCount:"15"})||{};return {list:(x.items||[]).filter(x=>!String(x.flags).includes("短剧")).map(card)};},
         async play(flag,id){const qualities=await post("/v2/api/vodInfo/epDetail",{vodEpId:id}),urls=[];
             for(const q of qualities||[])if(String(q.canPlay)==="true"){const x=await post("/v2/api/vodInfo/playUrl",{epId:id,vodResolution:q.vodResolution});
                 if(x&&x.playUrl)urls.push(q.showName||"播放",x.playUrl);}
@@ -696,8 +696,10 @@ async function jpys(options) {
             return {page:pg,list:(d.list||[]).map(v=>card(v,"vodId"))};},
         async play(flag,raw){const [id,nid]=raw.split("|"),x=await api(`/api/mw-movie/anonymous/v2/video/episode/url?clientType=1&id=${id}&nid=${nid}`,
             `clientType=1&id=${id}&nid=${nid}&key=cb808529bae6b6be45ecfab29a4889bc&t={t}`),rows=(x.data||{}).list||[];
-            const list=rows.flatMap(x=>[x.resolutionName||"播放",x.url]);if(list.length<2)throw new Error("Jpys 播放接口未返回 URL");
-            return Object.assign(direct(list[1]),{url:list});},
+            const list=rows.flatMap(x=>[x.resolutionName||"播放",x.url]).filter((_,i,a)=>i%2===0||a[i]);
+            if(list.length<2)throw new Error("Jpys 播放接口未返回 URL");
+            const values=[];for(let i=0;i+1<list.length;i+=2)values.push({n:list[i],v:list[i+1]});
+            return Object.assign(direct(values[0].v),{url:{values}});},
     };
 }
 function md5Bytes(value){const text=md5(value);return hexToBytes(text);}
@@ -1009,7 +1011,7 @@ async function appDrama(options) {
     };}
     function publicHeaders(signed=false){const p=JSON.parse(JSON.stringify(deviceParams()));
         const stamp=Date.now(),random=randomString(15)+"=";
-        if(signed){p.sig=base64Encode(rsaPublic(encodeUtf8(stamp+random+(p.vApp||"3019")),secondaryPublic));
+        if(signed){p.sig=base64Encode(rsaPublic(encodeUtf8(stamp+random+(p.vApp||"3019")),publicKey));
             p.random_str=random;p.timestamp=stamp;const pair=base64Encode(aesEcbEncrypt(encodeUtf8(stamp+random),deviceKey2));p.sig2=pair.slice(0,8);p.sig3=pair.slice(8);}
         const encrypted=hex(aesCbcEncrypt(encodeUtf8(JSON.stringify(p)),fixed,fixed));
         return {"User-Agent":"okhttp/3.12.1",Accept:signed?"application/x-protobuf":"application/json","Content-Type":signed?"application/x-protobuf":"application/json; charset=utf-8",
@@ -1021,7 +1023,7 @@ async function appDrama(options) {
         return joinBytes(protobufString(1,encrypted.slice(0,20)),protobufString(2,encrypted.slice(20)),protobufString(3,tail),
             protobufInt(4,stamp),protobufString(5,fake));}
     async function api(path,body,headers){const response=await bytes(host+path,{method:"POST",body,headers});
-        const outer=protobufParse(response),data=pbBytes(outer,3);if(pbInt(outer,1)!==0&&pbInt(outer,1)!==200)
+        const outer=protobufParse(response),data=pbBytes(outer,3);if(pbInt(outer,1)!==0&&pbInt(outer,1)!==200&&pbString(outer,2)!=="成功")
             throw new Error("AppDrama protobuf code "+pbInt(outer,1)+": "+pbString(outer,2));return data;}
     const initStamp=Date.now(),initRandom=randomString(15)+"=";
     const rsaRequest=joinBytes(protobufInt(1,initStamp),protobufString(2,base64Encode(rsaPublic(encodeUtf8(initStamp+initRandom),publicKey))),

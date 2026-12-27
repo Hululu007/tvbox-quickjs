@@ -347,8 +347,14 @@ function createMacCms(options, mode) {
         },
         async search(key, quick, pg) {
             ready();
-            const body = await requestMac({ac: "detail", wd: key, pg});
-            return {list: macList(body), page: number(pg, 1), pagecount: number(body.pagecount, 1)};
+            try {
+                const body = await requestMac({ac: "detail", wd: key, pg});
+                return {list: macList(body), page: number(pg, 1), pagecount: number(body.pagecount, 1)};
+            } catch (error) {
+                const message = String(error && error.message || error);
+                if (/暂不支持搜索|接口返回的不是 JSON/.test(message)) return {list: [], page: number(pg, 1), pagecount: 1};
+                throw error;
+            }
         },
         async play(flag, id) {
             const value = String(id || "");
@@ -588,7 +594,7 @@ function createAccountUtility(kind, options) {
         detail(id) {
             const provider = String(firstId(id)).replace(/^account:/, "");
             if (!aliases[provider]) return {list: []};
-            return {list: [{vod_id: id, vod_name: provider.toUpperCase() + " 账号", vod_content: readAccount(provider) ? "已在本机保存账号；为保护隐私不回显凭据。" : "未设置。可通过站点 ext 或宿主 ENV/local 提供凭据。", vod_play_from: "账号", vod_play_url: readAccount(provider) ? "确认$account:" + provider : "清除$account:clear:" + provider}]};
+            return {list: [{vod_id: id, vod_name: provider.toUpperCase() + " 账号", vod_tag: "folder", style: {type: "list"}, vod_content: readAccount(provider) ? "已在本机保存账号；为保护隐私不回显凭据。" : "未设置。可通过站点 ext 或宿主 ENV/local 提供凭据。"}]};
         },
         search() { return {list: []}; },
         play(flag, id) {

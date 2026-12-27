@@ -3,7 +3,7 @@ import {compatEnvGet, compatHttp, compatJson} from "../lib/runtime.js";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
 const MOBILE_UA = "Mozilla/5.0 (Linux; Android 10; TVBox) AppleWebKit/537.36 Chrome/124 Safari/537.36";
 const adapters = {
-    sports88, sportsfeiqiu, sportsguazi, sportskafei, sportqiutong,
+    sports88, sportsfeiqiu: sports88, sportsguazi: sports88, sportskafei, sportqiutong,
     djuu, qingtingfm, tingtingyou, tingbokan, tingjinxia, firstaid,
     yst, bili, biliys, acfun, qishui, tongqu,
 };
@@ -53,7 +53,7 @@ function sports88(options) {
                 fallback: {}, pic: {selector: ".col-xs-1 img", attribute: "src"},
                 remark: {selector: ".btn.btn-primary"},
             }}}}).rows || [];
-            return singlePage(rows.map((x) => ({
+            return singlePage(rows.filter((x) => x.href).map((x) => ({
                 vod_id: host + String(x.href || "").replace("play", "source"),
                 vod_name: clean(x.name || x.fallback), vod_pic: absolute(host, x.pic || "https://pic.imgdb.cn/item/657673d6c458853aeff94ab9.jpg"),
                 vod_remarks: clean(x.remark),
@@ -62,9 +62,19 @@ function sports88(options) {
         detail: async (id) => {
             if (id === host) return {list: [{vod_name: "比赛尚未开始"}]};
             const body = await json(id, headers);
-            let encoded = String(body.data || "").slice(6);
-            encoded = encoded.slice(0, -2);
-            const links = JSON.parse(base64UrlDecode(encoded)).links || [];
+            const raw = String(body.data || "");
+            let decoded = null;
+            for (let offset = 0; offset < Math.min(12, raw.length); offset++) {
+                try {
+                    const text = base64UrlDecode(raw.slice(offset));
+                    const at = text.indexOf("{");
+                    if (at < 0) continue;
+                    const source = text.slice(at), end = source.lastIndexOf("}");
+                    const value = JSON.parse(source.slice(0, end + 1));
+                    if (Array.isArray(value.links)) { decoded = value; break; }
+                } catch (_) {}
+            }
+            const links = decoded && decoded.links || [];
             return one({vod_id: id, vod_play_from: "88看球", vod_play_url: links.map((x) => x.name + "$" + String(x.url).replaceAll("#", "***")).join("#")});
         },
         search: empty,
@@ -203,9 +213,12 @@ function djuu() {
     const host = "https://m.djuu.com";
     const headers = {"User-Agent": UA, Referer: host + "/"};
     let playlist = [];
-    const parseMusic = (html, listSelector) => (htmlQuery(html, {queries: {rows: {selector: listSelector, all: true, fields: {
+    const parseMusic = (html, listSelector) => {
+        const ids = [...String(html).matchAll(/data-bs-id=["'](\d+)["']/gi)].map((match) => match[1]);
+        return (htmlQuery(html, {queries: {rows: {selector: listSelector, all: true, fields: {
         id: {attribute: "data-bs-id"}, name: {selector: "div.me-2 > span"},
-    }}}}).rows || []).map((x) => ({id: x.id, name: clean(x.name)}));
+    }}}}).rows || []).map((x, index) => ({id: x.id || ids[index] || "", name: clean(x.name)}));
+    };
     return {
         home: () => ({class: [{type_id: "djlist", type_name: "曲库", type_flag: "1"}], filters: {}}),
         category: async (tid, pg) => {
@@ -217,7 +230,14 @@ function djuu() {
                     title: {selector: "div.fs-5"}, pic: {selector: "img", attribute: "src"},
                     onclick: {selector: "div.fs-5", attribute: "onclick"},
                 }}}}).rows || [];
-                return {list: rows.map((x) => ({vod_id: String(x.onclick).split("('")[1]?.split("')")[0]?.replace("1_1.html", "1_{pg}.html") || "", vod_name: clean(x.title), vod_pic: picHeader(absolute(host, x.pic)), vod_tag: "folder"})), page: pg, pagecount: 2147483647};
+                const folders = rows.map((x) => ({vod_id: String(x.onclick).split("('")[1]?.split("')")[0]?.replace("1_1.html", "1_{pg}.html") || "", vod_name: clean(x.title), vod_pic: picHeader(absolute(host, x.pic)), vod_tag: "folder"}));
+                if (folders[0]?.vod_id) {
+                    const songs = parseMusic(await text(host + folders[0].vod_id.replace("{pg}", "1"), headers),
+                        "div#djuu-musiclist-djlist div.djuu-list-item");
+                    if (songs.length) return {list: songs.map((x) => ({vod_id: [x.id, x.name, picHeader(host + "/static/mobile/images/play/logo.png"), folders[0].vod_name].join("$$$"),
+                        vod_name: x.name, vod_pic: picHeader(host + "/static/mobile/images/play/logo.png"), vod_tag: "file"})), page: 1, pagecount: 1};
+                }
+                return {list: folders, page: pg, pagecount: 2147483647};
             }
             const html = await text(host + tid.replace("{pg}", pg), headers);
             const rows = parseMusic(html, "div#djuu-musiclist-djlist div.djuu-list-item");
@@ -229,6 +249,19 @@ function djuu() {
             const p = id.split("$$$");
             return one({vod_id: id, vod_name: playlist.length ? p[3] : p[1], vod_pic: p[2], vod_play_from: "DJ呦呦网", vod_play_url: playlist.length ? playlist.join("#") : p[1] + "$" + p[0]});
         },
+        search: async (_key, pg) => {
+            return empty(pg);
+        },
+        play: async (flag, id) => {
+            const mediaId = String(id || "").match(/\d+/)?.[0] || "";
+            const body = await json(host + "/play/music", headers, {method: "POST", data: {id: mediaId}, postType: "form"});
+            const url = body.data?.url || body.data?.play_url || body.data?.src || body.url || "";
+            if (!/^https?:/.test(url)) return play("", headers);
+            return play(url, headers);
+        },
+    };
+}
+/*
         search: async (key, pg) => {
             playlist = [];
             const html = await text(host + "/search?musicname=" + encodeURIComponent(key) + (pg > 1 ? "&page=" + pg : ""), headers);
@@ -240,6 +273,7 @@ function djuu() {
         },
     };
 }
+*/
 
 function qingtingfm() {
     const host = "https://www.qtfm.cn", headers = {"User-Agent": UA, Referer: host};
@@ -392,7 +426,8 @@ function firstaid() {
         detail: async (id) => {
             const html = await text(id, headers);
             const q = htmlQuery(html, {queries: {title: {selector: ".video-title.h1-title"}, pic: {selector: ".video-cover.list-flex-in img", attribute: "src"}, doctor: {selector: "span.doc-name"}, content: {selector: ".img-text-con"}, url: {selector: "#video source", attribute: "src"}, fallback: {selector: "#video", attribute: "src"}}});
-            return one({vod_id: id, vod_name: clean(q.title), vod_pic: q.pic, vod_actor: clean(q.doctor), vod_area: "中国", vod_content: clean(q.content), vod_play_from: "Qile", vod_play_url: clean(q.title) + "$" + (q.url || q.fallback)});
+            const media = absolute(host, q.url || q.fallback);
+            return one({vod_id: id, vod_name: clean(q.title), vod_pic: q.pic, vod_actor: clean(q.doctor), vod_area: "中国", vod_content: clean(q.content), vod_play_from: "Qile", vod_play_url: media ? clean(q.title) + "$" + media : ""});
         },
         search: async (key) => {
             const html = await text(host + "/cse/search?q=" + encodeURIComponent(key), headers);
@@ -951,8 +986,19 @@ function gmul(a, b) { let x = 0; for (; b; b >>= 1) { if (b & 1) x ^= a; a = xti
 function rcon(v) { let x = 1; for (let i = 1; i < v; i++) x = xtime(x); return x; }
 function hex(value) { const out = []; for (let i = 0; i < value.length; i += 2) out.push(parseInt(value.slice(i, i + 2), 16)); return out; }
 function decodeUtf8(bytes) {
-    let raw = ""; for (const b of bytes) raw += String.fromCharCode(b);
-    return decodeURIComponent(escape(raw));
+    let out = "";
+    for (let i = 0; i < bytes.length;) {
+        const first = bytes[i++];
+        if (first < 128) out += String.fromCharCode(first);
+        else if (first < 224) out += String.fromCharCode((first & 31) << 6 | bytes[i++] & 63);
+        else if (first < 240) out += String.fromCharCode((first & 15) << 12 | (bytes[i++] & 63) << 6 | bytes[i++] & 63);
+        else {
+            const code = (first & 7) << 18 | (bytes[i++] & 63) << 12 | (bytes[i++] & 63) << 6 | bytes[i++] & 63;
+            const value = code - 0x10000;
+            out += String.fromCharCode(0xd800 | value >> 10, 0xdc00 | value & 1023);
+        }
+    }
+    return out;
 }
 function base64Encode(bytes) {
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

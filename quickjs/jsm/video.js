@@ -148,7 +148,8 @@ function createNew6v(options) {
             headers: webHeaders(host),
             data: {show: "title", tempid: "1", tbname: "article", mid: "1", dopost: "search", submit: "", keyboard: key},
         }),
-        detail: {title: "div#content>div>h1", pic: "div#post_content img", content: "div#post_content"},
+        detail: {title: "div#content>div>h1", pic: "div#post_content img", content: "div#post_content",
+            share: "a[href^='magnet:'],a[href^='ed2k:']", shareAttr: "href"},
         specialList: (tid, doc, source) => source.includes("/qian") ? select(doc, "div#tab-content li").map(row => ({
             vod_id: absolute(options._host, attr(row, "a", "href")),
             vod_name: text(row, "a"),
@@ -407,7 +408,9 @@ function createDuboku(options) {
         },
         play: async (_flag, id) => {
             const data = await compatJson(api + id + dubSign(), {headers: dubHeaders()});
-            const url = data.url || data.Url || data.data && (data.data.url || data.data.Url) || id;
+            const url = data.url || data.Url || data.data && (data.data.url || data.data.Url) ||
+                data.HId && dubDecode(data.HId) || data.VId && dubDecode(data.VId) || data.VuId && dubDecode(data.VuId) || "";
+            if (!/^https?:/.test(url)) throw new Error("独播库播放接口未返回媒体地址");
             return player(url, {origin: "https://w.duboku.io", referer: "https://w.duboku.io/"});
         },
     };
@@ -648,6 +651,13 @@ async function torrentDetail(url, host, from, picSelector, titleSelector, linksS
         if (/^magnet:/i.test(href)) name = decodeURIComponentSafe(pick(href, /(?:^|&)dn=([^&]+)/)) || name;
         return href && !/^https?:/.test(href) ? name + "$" + href : "";
     }).filter(Boolean);
+    if (!episodes.length) {
+        const regex = /(?:href=["'])?((?:magnet|ed2k):[^"'<> \t\r\n]+)/gi;
+        let match;
+        while ((match = regex.exec(String(doc)))) {
+            episodes.push("下载源" + (episodes.length + 1) + "$" + decodeHtml(match[1]));
+        }
+    }
     return {list: [{vod_id: url, vod_name: clean(text(doc, titleSelector)).replace("迅雷下载", ""), vod_pic: absolute(host, attr(doc, picSelector, "src")),
         vod_play_from: episodes.length ? from : "", vod_play_url: episodes.join("#")}]};
 }
@@ -660,7 +670,15 @@ function torrentCard(row, host, idSelector, titleSelector, picSelector, noteSele
 }
 
 function torrentPlay(_flag, id) {
-    return Object.assign(player(id, {"User-Agent": UA}), {parse: /^(tvbox:|ed2k:|thunder:|magnet:)/.test(id) ? 0 : 1});
+    let url = String(id || "");
+    if (/^thunder:\/\//i.test(url)) {
+        try {
+            const encoded = url.replace(/^thunder:\/\//i, "").replace(/\/$/, "").replaceAll("-", "+").replaceAll("_", "/");
+            const decoded = utf8Decode(base64Bytes(encoded));
+            if (/^AA[\s\S]*ZZ$/i.test(decoded)) url = decoded.slice(2, -2);
+        } catch (_) {}
+    }
+    return Object.assign(player(url, {"User-Agent": UA}), {parse: /^(tvbox:|ed2k:|magnet:)/.test(url) ? 0 : 1});
 }
 
 function cards(selector, doc, config, host) {
@@ -839,7 +857,8 @@ function findShareNodes(doc, selector, field, decode) {
 }
 
 function findShareLinks(source) {
-    const result = String(source || "").match(SHARE) || [];
+    const text = String(source || "");
+    const result = (text.match(SHARE) || []).concat(text.match(/(?:magnet|ed2k):[^"'<> \t\r\n]+/gi) || []);
     return result.map(decodeHtml).map(x => x.replace(/&amp;/g, "&"));
 }
 
