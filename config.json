@@ -1,0 +1,72 @@
+{
+  "wallpaper": "https://bing.biturl.top/?resolution=1920&format=image&index=random",
+  "sites": [
+    {
+      "key": "anime1",
+      "name": "动漫｜Anime1",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/spider.js",
+      "ext": {"adapter": "anime1"},
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
+    },
+    {
+      "key": "dm84",
+      "name": "动漫｜Dm84",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/spider.js",
+      "ext": {"adapter": "dm84"},
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
+    },
+    {
+      "key": "sixv",
+      "name": "磁力｜6V",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/spider.js",
+      "ext": {"adapter": "sixv"},
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
+    },
+    {
+      "key": "firstaid",
+      "name": "教学｜急救",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@main/quickjs/spider.js",
+      "ext": {"adapter": "firstaid"},
+      "searchable": 1,
+      "quickSearch": 0,
+      "changeable": 1
+    }
+  ],
+  "lives": [
+    {
+      "name": "Supprise",
+      "type": 0,
+      "url": "http://gh-proxy.org/raw.githubusercontent.com/Supprise0901/TVBox_live/main/live.txt"
+    },
+    {
+      "name": "Kimentanm",
+      "type": 0,
+      "url": "https://ghproxy.net/https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u"
+    },
+    {
+      "name": "虎牙一起看",
+      "type": 0,
+      "url": "https://sub.ottiptv.cc/huyayqk.m3u"
+    },
+    {
+      "name": "斗鱼一起看",
+      "type": 0,
+      "url": "https://sub.ottiptv.cc/douyuyqk.m3u"
+    },
+    {
+      "name": "YY轮播",
+      "type": 0,
+      "url": "https://sub.ottiptv.cc/yylunbo.m3u"
+    }
+  ]
+}
