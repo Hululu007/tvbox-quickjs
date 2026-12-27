@@ -5,7 +5,7 @@
       "key": "netdisk-center",
       "name": "网盘｜扫码登录",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-center.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-center.js",
       "ext": {},
       "searchable": 0,
       "quickSearch": 0,
@@ -18,7 +18,7 @@
       "key": "ali",
       "name": "网盘｜阿里",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-ali.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-ali.js",
       "ext": {
         "token": "",
         "open_token": "",
@@ -39,7 +39,7 @@
       "key": "quark",
       "name": "网盘｜夸克",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-quark-uc.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-quark-uc.js",
       "ext": {
         "quark_cookie": "",
         "quark_token": "",
@@ -58,7 +58,7 @@
       "key": "uc",
       "name": "网盘｜UC",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-quark-uc.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-quark-uc.js",
       "ext": {
         "uc_cookie": "",
         "uc_token": "",
@@ -77,7 +77,7 @@
       "key": "baidu",
       "name": "网盘｜百度",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-baidu.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-baidu.js",
       "ext": {
         "baidu_cookie": "",
         "bduss": "",
@@ -99,7 +99,7 @@
       "key": "wogg",
       "name": "网盘搜索｜玩偶",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-search.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "token": "",
         "open_token": "",
@@ -116,7 +116,7 @@
       "key": "esou-baidu",
       "name": "网盘搜索｜百度",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-search.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "baidu_cookie": "",
         "bduss": "",
@@ -131,7 +131,7 @@
       "key": "esou-quark",
       "name": "网盘搜索｜夸克",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-search.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "quark_cookie": "",
         "quark_token": "",
@@ -146,7 +146,7 @@
       "key": "esou-uc",
       "name": "网盘搜索｜UC",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-search.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "uc_cookie": "",
         "uc_token": "",
@@ -161,7 +161,7 @@
       "key": "push-agent",
       "name": "网盘推送｜分享链接",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/netdisk-search.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/netdisk-search.js",
       "ext": {
         "token": "",
         "open_token": "",
@@ -178,7 +178,7 @@
       "key": "doudou",
       "name": "片单｜切源",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/media-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/media-sites.js",
       "ext": {
         "adapter": "doudou"
       },
@@ -190,7 +190,7 @@
       "key": "wencai",
       "name": "影视｜文采",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/web-classic.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/web-classic.js",
       "ext": {
         "adapter": "wencai"
       },
@@ -203,7 +203,7 @@
       "key": "t4cheese",
       "name": "影视｜奶酪",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/protocol-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/protocol-sites.js",
       "ext": {
         "siteUrl": "http://api.dyttcj.com/api.php/provide/vod/from/dyttm3u8/at/m3u8/",
         "type": 1,
@@ -243,7 +243,7 @@
       "key": "alllive",
       "name": "直播｜一直播",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/media-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/media-sites.js",
       "ext": {
         "url": "https://live.muxia.site",
         "adapter": "alllive"
@@ -256,7 +256,7 @@
       "key": "music",
       "name": "音乐｜易听",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/media-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/media-sites.js",
       "ext": {
         "adapter": "music"
       },
@@ -268,7 +268,7 @@
       "key": "yuemi",
       "name": "港剧｜粤迷",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/app-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
       "ext": {
         "adapter": "yuemi"
       },
@@ -280,7 +280,7 @@
       "key": "hanju",
       "name": "外剧｜韩剧",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/app-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
       "ext": {
         "adapter": "hanju"
       },
@@ -293,7 +293,7 @@
       "key": "t4light",
       "name": "影视｜光影",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/protocol-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/protocol-sites.js",
       "ext": {
         "siteUrl": "https://apibfzy.com/api.php/provide/vod/",
         "type": 1,
@@ -338,7 +338,7 @@
       "key": "changzhang",
       "name": "影视｜厂长",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/web-classic.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/web-classic.js",
       "ext": {
         "adapter": "changzhang"
       },
@@ -350,7 +350,7 @@
       "key": "libvio",
       "name": "影视｜立播",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/web-classic.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/web-classic.js",
       "ext": {
         "adapter": "libvio",
         "siteUrl": "https://www.libvio.pw/"
@@ -364,7 +364,7 @@
       "key": "guazi",
       "name": "影视｜瓜子",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/app-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
       "ext": {
         "adapter": "guazi"
       },
@@ -377,7 +377,7 @@
       "key": "bttwoo",
       "name": "影视｜比特",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/web-classic.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/web-classic.js",
       "ext": {
         "adapter": "bttwoo"
       },
@@ -389,7 +389,7 @@
       "key": "huasheng",
       "name": "影视｜花生",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/app-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
       "ext": {
         "adapter": "huasheng"
       },
@@ -401,7 +401,7 @@
       "key": "nmys",
       "name": "影视｜糯米",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/web-classic.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/web-classic.js",
       "ext": {
         "adapter": "nmys"
       },
@@ -413,7 +413,7 @@
       "key": "rebang",
       "name": "影视｜热播",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/protocol-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/protocol-sites.js",
       "ext": {
         "url": "http://v.rbotv.cn",
         "adapter": "rebang",
@@ -427,7 +427,7 @@
       "key": "fengyun",
       "name": "影视｜风云",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/app-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
       "ext": {
         "type": "video",
         "name": "Fy",
@@ -441,7 +441,7 @@
       "key": "jianpian",
       "name": "影视｜荐片",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/app-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
       "ext": {
         "adapter": "jianpian"
       },
@@ -454,7 +454,7 @@
       "key": "pidan",
       "name": "影视｜皮蛋",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/app-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/app-sites.js",
       "ext": {
         "adapter": "pidan"
       },
@@ -467,7 +467,7 @@
       "key": "sixv-current",
       "name": "磁力｜新6V",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/protocol-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/protocol-sites.js",
       "ext": {
         "url": "https://www.xb6v.com/",
         "adapter": "sixv-current",
@@ -482,7 +482,7 @@
       "key": "dm84-current",
       "name": "动漫｜Dm84",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/protocol-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/protocol-sites.js",
       "ext": {
         "adapter": "dm84-current"
       },
@@ -494,7 +494,7 @@
       "key": "k9580",
       "name": "体育｜九五",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/media-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/media-sites.js",
       "ext": {
         "adapter": "k9580"
       },
@@ -506,7 +506,7 @@
       "key": "doubao",
       "name": "体育｜多多回放",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/media-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/media-sites.js",
       "ext": {
         "adapter": "doubao"
       },
@@ -518,7 +518,7 @@
       "key": "livegz",
       "name": "体育｜吃瓜",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/media-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/media-sites.js",
       "ext": {
         "adapter": "livegz"
       },
@@ -530,7 +530,7 @@
       "key": "mtv",
       "name": "音乐｜明星 MV",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/media-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/media-sites.js",
       "ext": {
         "json": "https://nos.netease.com/ysf/5af5fbe12a88b7c45aa1c21e6551826c.txt",
         "adapter": "mtv"
@@ -544,7 +544,7 @@
       "key": "yueting",
       "name": "有声｜小说",
       "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/eea3d149/quickjs/sites/media-sites.js",
+      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/3b70f5d7/quickjs/sites/media-sites.js",
       "ext": {
         "adapter": "yueting"
       },
