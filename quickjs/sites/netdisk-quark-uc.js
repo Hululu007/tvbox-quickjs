@@ -6,6 +6,7 @@ import {
 const NETDISK_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 const NETDISK_TIMEOUT = 15000;
 const QUARK_API = "https://drive-pc.quark.cn/";
+const QUARK_SHARE_API = "https://drive.quark.cn/";
 const UC_API = "https://pc-api.uc.cn/";
 const MELost_API = "https://www.melost.cn/v1/search/disk";
 
@@ -75,6 +76,7 @@ function createNetdiskAdapter(provider, ext) {
     )).split("|").filter(Boolean);
     const referer = isQuark ? "https://pan.quark.cn/" : "https://drive.uc.cn/";
     const api = trimSlash(firstValue(ext[isQuark ? "quark_api" : "uc_api"], readLocal(isQuark ? "quark_api" : "uc_api"), isQuark ? QUARK_API : UC_API)) + "/";
+    const shareApi = isQuark ? QUARK_SHARE_API : api;
     const saveFolder = String(firstValue(
         ext[isQuark ? "quark_save_folder_id" : "uc_save_folder_id"],
         readLocal(isQuark ? "quark_save_folder_id" : "uc_save_folder_id"),
@@ -239,7 +241,7 @@ function createNetdiskAdapter(provider, ext) {
 
     async function saveAndResolve(file, session) {
         const path = isQuark
-            ? api + "1/clouddrive/share/sharepage/save?pr=ucpro&fr=pc&uc_param_str=&__dt=&__t="
+            ? shareApi + "1/clouddrive/share/sharepage/save?pr=ucpro&fr=pc&uc_param_str=&__dt=&__t="
             : api + "1/clouddrive/share/sharepage/save?pr=UCBrowser&fr=pc&uc_param_str=&__dt=&__t=";
         const body = await requestJson(path, {
             fid_list: [file.fid],
@@ -286,9 +288,13 @@ function createNetdiskAdapter(provider, ext) {
         let stoken = String(existingToken || "");
         if (!stoken) {
             const body = await requestJson(
-                api + "1/clouddrive/share/sharepage/token?pr=" +
+                shareApi + "1/clouddrive/share/sharepage/token?pr=" +
                     (isQuark ? "ucpro" : "UCBrowser") + "&fr=pc&uc_param_str=&__dt=&__t=",
-                {pwd_id: share.id, passcode: share.passcode || ""},
+                {
+                    pwd_id: share.id,
+                    passcode: share.passcode || "",
+                    support_visit_limit_private_share: true,
+                },
                 providerName + " 分享 token"
             );
             const data = body.data || body;
@@ -300,7 +306,7 @@ function createNetdiskAdapter(provider, ext) {
 
     async function enumerate(session, pdir, pg, output, refreshed) {
         const pageSize = 100;
-        const path = api + "1/clouddrive/share/sharepage/detail?pr=" +
+        const path = shareApi + "1/clouddrive/share/sharepage/detail?pr=" +
             (isQuark ? "ucpro" : "UCBrowser") + "&fr=pc&uc_param_str=&pwd_id=" +
             encodeURIComponent(session.id) + "&stoken=" + encodeURIComponent(session.stoken) +
             (pdir ? "&pdir_fid=" + encodeURIComponent(pdir) : "&pdir_fid=") +

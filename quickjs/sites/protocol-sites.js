@@ -161,7 +161,7 @@ function createT4(options, site) {
 
     async function play(flag, id) {
         if (/\.m3u8(?:[?#]|$)/i.test(id)) {
-            throw new Error("T4 m3u8 依赖 Android ProxyOrigin EX.dT 内部代理，QuickJS 无法复现");
+            return directPlay(id);
         }
         if (/^https?:\/\//i.test(id)) return directPlay(id);
         if (type === 4) {
@@ -514,9 +514,7 @@ function createDm84(options) {
         let url = iframeSource(html);
         if (!url || !/m3u8/i.test(url)) url = await resolveBootstrap(html) || url;
         if (!url) throw new Error("Dm84 未找到播放地址");
-        if (/\.m3u8(?:[?#]|$)/i.test(url)) {
-            throw new Error("Dm84 m3u8 依赖 Android ProxyOrigin EX.dT 内部代理，QuickJS 无法复现");
-        }
+        if (/\.m3u8(?:[?#]|$)/i.test(url)) return directPlay(url);
         return {parse: 0, url: absolute(host, url), header: headers};
     }
 

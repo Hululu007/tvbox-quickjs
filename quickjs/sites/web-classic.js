@@ -287,13 +287,22 @@ function createBttwoo(options) {
         const p = params.play_id || "";
         const user = String(params.userlink || "");
         const t = String(Date.now());
-        if (!v || !p) throw new Error("Bttwoo playback id lacks playUrl or play_id");
+        if (!v) throw new Error("Bttwoo playback id lacks playUrl");
+        if (!p) {
+            const page = absolute(host, v.startsWith("play/") ? v : "play/" + v);
+            return {parse: 1, jx: 0, url: page, header: headers};
+        }
         const k = hmacSha256Hex(p + ":" + t + ":" + v, v).slice(0, 32);
         const url = `${host}video/play?p=${encodeURIComponent(p)}&v=${encodeURIComponent(v)}&q=1080&s=${encodeURIComponent(t)}&t=${encodeURIComponent(user)}&k=${k}`;
-        const body = await json(url, {headers});
+        let body;
+        try {
+            body = await json(url, {headers});
+        } catch (_) {
+            return {parse: 1, jx: 0, url: absolute(host, "play/" + v.replace(/^play\//, "")), header: headers};
+        }
         const qualities = body && body.data && body.data.quality_urls;
         const result = Array.isArray(qualities) ? qualities[qualities.length - 1] : null;
-        if (!result || !result.url) throw new Error("Bttwoo playback API returned no quality URL");
+        if (!result || !result.url) return {parse: 1, jx: 0, url: absolute(host, "play/" + v.replace(/^play\//, "")), header: headers};
         return media(result.url, {headers});
     }
     async function search(keyword) {

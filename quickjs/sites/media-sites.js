@@ -1,4 +1,5 @@
 import {compatHttp, compatJson} from "../lib/runtime.js";
+import LZString from "../lib/lz-string.js";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 const TIMEOUT = 15000;
@@ -497,9 +498,20 @@ function createYueTing() {
     async function search(keyword, pg) {
         const request = aesGcmEncrypt(JSON.stringify({keyword, page: pg}));
         const headers = {"User-Agent": yueHeaders["User-Agent"]};
-        const wrapped = await postJson("https://tingyou.fm/api/search", request, {headers, postType: "json"});
-        if (!wrapped.payload) throw new Error("悦听搜索返回格式错误");
-        const body = JSON.parse(xChaChaDecrypt(wrapped.payload));
+        const response = await compatHttp("https://tingyoufm.com/api/search", {
+            method: "POST", data: request, postType: "json", buffer: 1, headers,
+            timeout: TIMEOUT, callTimeout: TIMEOUT,
+        });
+        assertHttp(response, "悦听搜索");
+        const bytes = ArrayBuffer.isView(response.content)
+            ? Array.from(response.content)
+            : Array.isArray(response.content)
+                ? response.content
+                : Array.from(utf8(String(response.content || "")));
+        if (!bytes.length) throw new Error("悦听搜索返回空响应");
+        let body;
+        try { body = JSON.parse(xChaChaDecrypt(bytes.map((x) => Number(x).toString(16).padStart(2, "0")).join(""))); }
+        catch (error) { throw new Error("悦听搜索响应解密失败: " + String(error.message || error)); }
         return {list: yueCards(body.results)};
     }
     async function play(flag, id) {
@@ -679,8 +691,15 @@ async function text(url, options) {
 async function getJson(url, options) {
     const response = await compatHttp(url, Object.assign({timeout: TIMEOUT, callTimeout: TIMEOUT}, options || {}));
     assertHttp(response, url);
-    try { return JSON.parse(String(response.content || "{}")); }
-    catch (e) { throw new Error(url + " 返回的不是 JSON"); }
+    const raw = String(response.content || "{}").trim();
+    try { return JSON.parse(raw); }
+    catch (e) {
+        try {
+            const decoded = LZString.decompressFromBase64(raw);
+            if (decoded) return JSON.parse(decoded);
+        } catch (_) { }
+        throw new Error(url + " 返回的不是 JSON");
+    }
 }
 async function postJson(url, data, options) {
     return getJson(url, Object.assign({method: "POST", data}, options || {}));

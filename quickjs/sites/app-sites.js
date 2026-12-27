@@ -485,7 +485,7 @@ function createPianDi() {
     async function request(method, path, body) {
         const response = await http(host + path, {
             method, data: body == null ? undefined : JSON.stringify(body),
-            postType: body == null ? undefined : "json", cookie: true,
+            postType: body == null ? undefined : "json", cookie: true, jar: "pian-di",
             headers: Object.assign(headers(method, path), body == null ? {} : {"Content-Type": "application/json"}),
         });
         const value = parseResponseJson(response, "片帝接口");
@@ -568,7 +568,14 @@ function createPianDi() {
             const split = raw.lastIndexOf("|");
             const provider = split > 0 ? raw.slice(split + 1) : "";
             const token = split > 0 ? raw.slice(0, split) : raw;
-            let value = await request("GET", "/v1/playback/resolve/" + encodeURIComponent(token) + "?view=compact");
+            let value;
+            try {
+                value = await request("GET", "/v1/playback/resolve/" + encodeURIComponent(token) + "?view=compact");
+            } catch (error) {
+                if (!/HTTP 401|HTTP 400/.test(String(error && error.message || error))) throw error;
+                await guest();
+                value = await request("GET", "/v1/playback/resolve/" + encodeURIComponent(token) + "?view=compact");
+            }
             let selected = (value.line_options || []).find((line) =>
                 officialProvider(line.provider_id) && (!provider || provider === line.provider_id) && line.url);
             if (!selected) throw new Error("片帝没有可用官方线路");

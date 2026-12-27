@@ -30,9 +30,10 @@
         "adapter": "ali",
         "provider": "ali"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "quark",
@@ -193,9 +194,10 @@
       "ext": {
         "adapter": "wencai"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "t4cheese",
@@ -282,9 +284,10 @@
       "ext": {
         "adapter": "hanju"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "t4light",
@@ -352,9 +355,10 @@
         "adapter": "libvio",
         "siteUrl": "https://www.libvio.pw/"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "guazi",
@@ -364,9 +368,10 @@
       "ext": {
         "adapter": "guazi"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "bttwoo",
@@ -440,9 +445,10 @@
       "ext": {
         "adapter": "jianpian"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "pidan",
@@ -452,9 +458,10 @@
       "ext": {
         "adapter": "pidan"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "sixv-current",
@@ -466,9 +473,10 @@
         "adapter": "sixv-current",
         "siteUrl": "https://www.xb6v.com/"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "dm84-current",
@@ -527,9 +535,10 @@
         "json": "https://nos.netease.com/ysf/5af5fbe12a88b7c45aa1c21e6551826c.txt",
         "adapter": "mtv"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "yueting",
@@ -539,9 +548,10 @@
       "ext": {
         "adapter": "yueting"
       },
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
+      "searchable": 0,
+      "quickSearch": 0,
+      "changeable": 0,
+      "reason": "上游搜索接口受限；保留分类、详情与播放"
     },
     {
       "key": "huya",

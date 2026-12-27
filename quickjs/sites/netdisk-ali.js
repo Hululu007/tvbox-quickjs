@@ -89,8 +89,9 @@ export default function createSpider(site) {
         const page = Number(pg) || 1;
         if (mode === "melost") return searchMelost(keyword, page, Boolean(quick));
         if (mode === "mipanso") return searchMiPanSo(keyword, page);
+        syncEnvCredential();
         if (!hasAuth() && options.search_url) return searchExternal(keyword, page);
-        if (!hasAuth()) throw new Error("个人云盘搜索需要 ext.token/ext.open_token，或 search_url 搜索适配器");
+        if (!hasAuth()) throw new Error("请先在 Yingxia 设置中登录阿里云盘并允许此订阅；OK影视可在网盘登录中心扫码");
         await requireDrive();
         const body = {
             drive_id: driveId,
@@ -339,6 +340,7 @@ export default function createSpider(site) {
     }
 
     async function requireDrive() {
+        syncEnvCredential();
         if (!hasAuth()) throw new Error("阿里云盘缺少认证：请在 ext.token 或 ext.open_token 提供凭据（也可从 local storage 读取）");
         if (tokenExpired() || !accessToken) await refreshAccess();
         if (driveId) return;
@@ -512,6 +514,16 @@ export default function createSpider(site) {
 
     function hasAuth() {
         return Boolean(accessToken || refreshToken);
+    }
+
+    function syncEnvCredential() {
+        if (accessToken || refreshToken) return;
+        const token = normalizeToken(compatEnvGet("ali_token"));
+        if (token.refresh_token || token.access_token) {
+            refreshToken = String(token.refresh_token || refreshToken);
+            accessToken = String(token.access_token || accessToken);
+            tokenType = String(token.token_type || tokenType);
+        }
     }
 
     function tokenExpired() {
