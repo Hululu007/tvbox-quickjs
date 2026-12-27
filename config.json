@@ -2,6 +2,152 @@
   "wallpaper": "https://bing.biturl.top/?resolution=1920&format=image&index=random",
   "sites": [
     {
+      "key": "ali",
+      "name": "网盘｜阿里",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-ali.js",
+      "ext": {
+        "token": "",
+        "open_token": "",
+        "open_api_url": "",
+        "save": false,
+        "save_folder_id": "root",
+        "aliproxy": "",
+        "aliproxy_url": ""
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 0
+    },
+    {
+      "key": "quark",
+      "name": "网盘｜夸克",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-quark-uc.js",
+      "ext": {
+        "quark_cookie": "",
+        "quark_token": "",
+        "quark_st": "",
+        "quark_save_folder_id": "0",
+        "quark_thread_limit": 4,
+        "quark_is_guest": false
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 0
+    },
+    {
+      "key": "uc",
+      "name": "网盘｜UC",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-quark-uc.js",
+      "ext": {
+        "uc_cookie": "",
+        "uc_token": "",
+        "uc_st": "",
+        "uc_token_refresh_url": "",
+        "uc_save_folder_id": "0",
+        "uc_thread_limit": 4
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 0
+    },
+    {
+      "key": "baidu",
+      "name": "网盘｜百度",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-baidu.js",
+      "ext": {
+        "baidu_cookie": "",
+        "bduss": "",
+        "stoken": "",
+        "refresh_token": "",
+        "oauth_client_id": "",
+        "oauth_client_secret": "",
+        "oauth_refresh_url": "",
+        "save": false,
+        "save_folder": "/TVBox"
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 0
+    },
+    {
+      "key": "wogg",
+      "name": "网盘搜索｜玩偶",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "ext": {
+        "token": "",
+        "open_token": "",
+        "baidu_cookie": "",
+        "quark_cookie": "",
+        "uc_cookie": ""
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
+    },
+    {
+      "key": "esou-baidu",
+      "name": "网盘搜索｜百度",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "ext": {
+        "baidu_cookie": "",
+        "bduss": "",
+        "stoken": ""
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
+    },
+    {
+      "key": "esou-quark",
+      "name": "网盘搜索｜夸克",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "ext": {
+        "quark_cookie": "",
+        "quark_token": "",
+        "quark_st": ""
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
+    },
+    {
+      "key": "esou-uc",
+      "name": "网盘搜索｜UC",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "ext": {
+        "uc_cookie": "",
+        "uc_token": "",
+        "uc_st": ""
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
+    },
+    {
+      "key": "push-agent",
+      "name": "网盘推送｜分享链接",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/lifengZero/tvbox-quickjs@07568a84/quickjs/sites/netdisk-search.js",
+      "ext": {
+        "token": "",
+        "open_token": "",
+        "baidu_cookie": "",
+        "quark_cookie": "",
+        "uc_cookie": ""
+      },
+      "searchable": 1,
+      "quickSearch": 0,
+      "changeable": 0
+    },
+    {
       "key": "doudou",
       "name": "片单｜切源",
       "type": 3,
