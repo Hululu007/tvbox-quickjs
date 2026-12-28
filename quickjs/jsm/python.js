@@ -868,11 +868,28 @@ function createDongpian(options) {
     }
     async function signedGet(path, params) {
         const target = fullPath(path, params);
-        return httpJson(host + target, {jar: "dongpian-session", headers: requestHeaders("GET", target)});
+        return withFreshGuest("GET", target);
     }
     async function signedPost(path, body) {
-        return httpJson(host + path, {method: "POST", data: JSON.stringify(body), postType: "json",
-            jar: "dongpian-session", headers: Object.assign(requestHeaders("POST", path), {"Content-Type": "application/json"})});
+        return withFreshGuest("POST", path, body);
+    }
+    async function withFreshGuest(method, path, body, retried = false) {
+        if (path.includes("/playback/resolve")) await ensureGuest();
+        const request = () => httpJson(host + path, {
+            ...(method === "POST" ? {method, data: JSON.stringify(body || {}), postType: "json"} : {}),
+            jar: "dongpian-session",
+            headers: Object.assign(requestHeaders(method, path),
+                method === "POST" ? {"Content-Type": "application/json"} : {}),
+        });
+        try {
+            return await request();
+        } catch (error) {
+            if (retried || !/401|会话|登录|session/i.test(String(error && error.message || error))) throw error;
+            anonymousId = "web_" + uuid();
+            compatLocalSet("dongpian-anonymous-id", anonymousId);
+            await ensureGuest(true);
+            return withFreshGuest(method, path, body, true);
+        }
     }
     function requestHeaders(method, path) {
         const result = signed(method, path);
