@@ -12,10 +12,10 @@ QuickJS 的实现。
 ## 订阅地址
 
 ```text
-https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/4a24eefa/jsm-quickjs.json
+https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/62ef52f/jsm-quickjs.json
 ```
 
-固定提交地址不受 CDN 缓存影响。配置包含 153 个唯一站点、5 个直播清单，
+固定提交地址不受 CDN 缓存影响。配置包含 110 个唯一站点、5 个直播清单，
 不包含 `spider`、`csp_`、Jar 或 Python 依赖。
 
 ## 运行时
