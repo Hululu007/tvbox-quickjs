@@ -241,8 +241,10 @@ function createNetdiskAdapter(provider, ext) {
                     ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
                     : NETDISK_UA,
                 Referer: referer,
-                Origin: referer.replace(/\/$/, ""),
-                Cookie: cookie,
+                ...(isQuark ? {"Accept-Encoding": "identity"} : {
+                    Origin: referer.replace(/\/$/, ""),
+                    Cookie: cookie,
+                }),
             },
             threads: isQuark ? 1 : Math.max(threadLimit, vipThreadLimit),
         };
