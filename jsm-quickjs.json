@@ -55,15 +55,6 @@
   "danmaku": "http://127.0.0.1:9978/proxy?do=danmaku&name={name}&episode={episode}",
   "sites": [
     {
-      "key": "drpy_js_豆瓣",
-      "name": "搜索 • 豆瓣",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/qist/tvbox/master/js/豆瓣.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "changeable": 0
-    },
-    {
       "key": "配置中心",
       "name": "配置 • 中心",
       "type": 3,
@@ -86,16 +77,6 @@
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
       "ext": {
         "adapter": "local"
-      }
-    },
-    {
-      "key": "预告",
-      "name": "新片 • 预告",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/short.js",
-      "searchable": 0,
-      "ext": {
-        "adapter": "ygp"
       }
     },
     {
@@ -139,32 +120,6 @@
       }
     },
     {
-      "key": "italkbbtv",
-      "name": "ITalkBB • 外",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/python.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 0,
-      "changeable": 1,
-      "ext": {
-        "adapter": "ITalkBBTV"
-      }
-    },
-    {
-      "key": "OleLive",
-      "name": "欧乐影院 • 外",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/python.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "ext": {
-        "adapter": "OleLive"
-      }
-    },
-    {
       "key": "华数",
       "name": "华数 • 影视",
       "type": 3,
@@ -175,32 +130,6 @@
       "changeable": 1,
       "ext": {
         "adapter": "华数"
-      }
-    },
-    {
-      "key": "华谊影视",
-      "name": "华谊 • 影视",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/python.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "ext": {
-        "adapter": "华谊影视"
-      }
-    },
-    {
-      "key": "Didahd",
-      "name": "嘀嗒影视",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/python.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 0,
-      "changeable": 1,
-      "ext": {
-        "adapter": "Didahd"
       }
     },
     {
@@ -263,31 +192,6 @@
       "changeable": 1
     },
     {
-      "key": "ikanpp",
-      "name": "iKanPP • 外",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/python.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 0,
-      "changeable": 1,
-      "ext": {
-        "adapter": "ikanpp"
-      }
-    },
-    {
-      "key": "咕噜",
-      "name": "咕噜 • APP",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/python.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "ext": {
-        "adapter": "咕噜"
-      }
-    },
-    {
       "key": "热播影视",
       "name": "热播 • APP",
       "type": 3,
@@ -311,18 +215,6 @@
       "ext": {
         "adapter": "jpys",
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn"
-      }
-    },
-    {
-      "key": "天鹅",
-      "name": "天鹅 • APP",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/app.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 0,
-      "ext": {
-        "adapter": "appte"
       }
     },
     {
@@ -469,38 +361,6 @@
       }
     },
     {
-      "key": "蓝鹰",
-      "name": "蓝鹰 • APP",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/app.js",
-      "searchable": 1,
-      "changeable": 1,
-      "ext": {
-        "site": "https://xinlanyinghb.oss-cn-wuhan-lr.aliyuncs.com/lysjzx.txt",
-        "dataKey": "URTv126FWgep6QQy",
-        "dataIv": "URTv126FWgep6QQy",
-        "init": "initV122",
-        "ua": "okhttp/3.10.0",
-        "adapter": "appqi"
-      }
-    },
-    {
-      "key": "蓝鸟",
-      "name": "蓝鸟 • APP",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/app.js",
-      "searchable": 1,
-      "changeable": 1,
-      "ext": {
-        "site": "https://lanyingjisu.oss-cn-wuhan-lr.aliyuncs.com/lyjszx.txt",
-        "dataKey": "oW5UxZ5kWVr1DI69",
-        "dataIv": "oW5UxZ5kWVr1DI69",
-        "init": "initV122",
-        "ua": "okhttp/3.10.0",
-        "adapter": "appqi"
-      }
-    },
-    {
       "key": "星缘",
       "name": "星梦 • APP",
       "type": 3,
@@ -579,64 +439,6 @@
       }
     },
     {
-      "key": "玩偶",
-      "name": "玩偶 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "ext": {
-        "site": [
-          "https://www.wogg.live",
-          "https://woggpan.888484.xyz",
-          "https://wogg.xxooo.cf",
-          "https://woggpan.xxooo.cf"
-        ],
-        "adapter": "wogg"
-      },
-      "timeout": 60
-    },
-    {
-      "key": "快映",
-      "name": "快映 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "ext": {
-        "site": [
-          "http://xsayang.fun",
-          "http://38.76.197.172:12521"
-        ],
-        "adapter": "panwebshare"
-      },
-      "timeout": 60
-    },
-    {
-      "key": "木偶",
-      "name": "木偶 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "ext": {
-        "site": [
-          "https://123.666291.xyz",
-          "https://666.666291.xyz",
-          "https://www.muou.site",
-          "https://www.muou.asia"
-        ],
-        "adapter": "panwebshare"
-      },
-      "timeout": 60
-    },
-    {
       "key": "闪电",
       "name": "闪电 • 4K",
       "type": 3,
@@ -649,43 +451,6 @@
         "site": [
           "http://sd.sduc.live",
           "http://go.sduc.store"
-        ],
-        "adapter": "panwebshare"
-      },
-      "timeout": 60
-    },
-    {
-      "key": "多多-2",
-      "name": "多多 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "ext": {
-        "site": [
-          "https://tv.yydsys.top",
-          "https://tv.yydsys.cc",
-          "https://tv.214521.xyz"
-        ],
-        "adapter": "panwebshare"
-      },
-      "timeout": 60
-    },
-    {
-      "key": "虎斑",
-      "name": "虎斑 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "ext": {
-        "site": [
-          "http://xhban.xyz",
-          "http://38.76.197.172:16969"
         ],
         "adapter": "panwebshare"
       },
@@ -706,59 +471,6 @@
           "https://www.huanjuanwp.shop"
         ],
         "adapter": "panwebsharehj"
-      },
-      "timeout": 60
-    },
-    {
-      "key": "种子",
-      "name": "种子 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "ext": {
-        "site": [
-          "https://seedog.cc",
-          "https://seeduck.cc",
-          "https://hubdog.cc"
-        ],
-        "adapter": "seedhub"
-      },
-      "timeout": 60
-    },
-    {
-      "key": "七味",
-      "name": "七味 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "ext": {
-        "site": [
-          "https://www.75avi.com",
-          "https://www.75mkv.com",
-          "https://www.75dvd.com",
-          "https://www.75film.com",
-          "https://www.75dyw.com"
-        ],
-        "adapter": "qiwei"
-      },
-      "timeout": 60
-    },
-    {
-      "key": "立播",
-      "name": "立播 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/video.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "ext": {
-        "site": [
-          "https://libvio.host",
-          "https://www.libvio.to",
-          "https://libviobd.com"
-        ],
-        "adapter": "libvio"
       },
       "timeout": 60
     },
@@ -853,18 +565,6 @@
       }
     },
     {
-      "key": "爱盼",
-      "name": "爱盼 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "timeout": 60,
-      "ext": {
-        "adapter": "aipan"
-      }
-    },
-    {
       "key": "移动",
       "name": "移动 • 4K",
       "type": 3,
@@ -874,64 +574,6 @@
       "timeout": 60,
       "ext": {
         "adapter": "yidong4k"
-      }
-    },
-    {
-      "key": "即刻",
-      "name": "即刻 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "style": {
-        "type": "list"
-      },
-      "timeout": 60,
-      "ext": {
-        "adapter": "jike"
-      }
-    },
-    {
-      "key": "双星",
-      "name": "双星 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "style": {
-        "type": "list"
-      },
-      "timeout": 60,
-      "ext": {
-        "adapter": "shuangxing"
-      }
-    },
-    {
-      "key": "卡卡",
-      "name": "卡卡 • 4K",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "style": {
-        "type": "list"
-      },
-      "timeout": 60,
-      "ext": {
-        "adapter": "kkpan"
-      }
-    },
-    {
-      "key": "七猫短剧",
-      "name": "七猫 • 短剧",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/short.js",
-      "genre": "shortdrama",
-      "ext": {
-        "adapter": "shortqimao"
       }
     },
     {
@@ -1012,26 +654,6 @@
       }
     },
     {
-      "key": "瓜子影视",
-      "name": "瓜子 • 影视",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/app.js",
-      "ext": {
-        "site": [
-          "https://sdapi.wjwyms.com",
-          "https://apinew.uozvr.com",
-          "https://api.w32z7vtd.com",
-          "https://apinew.qksov.com",
-          "https://apinew.qwepe.com",
-          "https://gzapi.45366fut.com",
-          "https://gzapi.n55zw7th.com",
-          "https://gzapi.tt9butrf.com",
-          "https://gzapi.unggfd5u.com"
-        ],
-        "adapter": "gz360"
-      }
-    },
-    {
       "key": "金牌影视",
       "name": "金牌 • 影视",
       "type": 3,
@@ -1066,43 +688,6 @@
       }
     },
     {
-      "key": "番社动漫",
-      "name": "番社 • 动漫",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/video.js",
-      "ext": {
-        "请求头": "User-Agent$MOBILE_UA",
-        "编码": "UTF-8",
-        "主页url": "https://dora.xiaoxinbk.com/",
-        "数组": "class=\"card-img-bili\"&&</a>",
-        "标题": "alt=\"&&\"",
-        "图片": "data-url=\"&&\"",
-        "链接": "href=\"&&\"",
-        "线路标题": "mt-0\">&&</h3>",
-        "播放数组": "class=\"card-body button-list\"&&</div>",
-        "播放列表": "<a&&a>",
-        "播放链接": "href=\"&&\"",
-        "播放标题": ">&&</",
-        "分类url": "https://www.dora-video.cn/search/sy/?niandai={year}&cat={class}&tag={cateId}&gaojijiansuo=1&zhuangtai={by}",
-        "分类": "全部$0#动画$20#剧场版$21#MV$22#预告片$23#直播$27#同人$25#民间$26#目录$28#中篇$30",
-        "剧情": "哆啦A梦新番$1#新哆啦A梦 台湾配音$2#哆啦A梦剧场版$3#最新预告片$6#剧场版集合$7#哆啦A梦MV$4#哆啦A梦七小子集合$11#生日特别篇$19#哆啦A梦生日特别篇$12#哆啦美生日特别篇$14#大雄生日特别篇$13#静香生日特别篇$15#胖虎生日特别篇$16#小夫生日特别篇$17#24小时直播$24#哆啦A梦中篇附映$29#哆啦A梦大山版 - 哆啦a梦1979版国语旧版 - 旧版$31#哆啦A梦大山修复&补档区$32#藤子·F·不二雄【其它动画】$33",
-        "排序": "全部$0#完结$2#连载$1#待定$-1",
-        "adapter": "xbpq"
-      },
-      "style": {
-        "type": "list"
-      }
-    },
-    {
-      "key": "稀饭动漫",
-      "name": "稀饭 • 动漫",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/anime.js",
-      "ext": {
-        "adapter": "animexifan"
-      }
-    },
-    {
       "key": "巴士动漫",
       "name": "巴士 • 动漫",
       "type": 3,
@@ -1130,15 +715,6 @@
       }
     },
     {
-      "key": "漫国动漫",
-      "name": "漫国 • 动漫",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/anime.js",
-      "ext": {
-        "adapter": "animeghg"
-      }
-    },
-    {
       "key": "荐片",
       "name": "荐片 • 磁力",
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/app.js",
@@ -1148,31 +724,6 @@
           "https://www.zxfmj.com"
         ],
         "adapter": "jianpian"
-      }
-    },
-    {
-      "key": "美剧迷",
-      "name": "美剧迷 • 磁力",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/video.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "ext": {
-        "adapter": "meijumi"
-      }
-    },
-    {
-      "key": "迅雷吧",
-      "name": "迅雷吧 • 磁力",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/video.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "ext": {
-        "url": "https://xunlei8.me",
-        "adapter": "xunlei8"
       }
     },
     {
@@ -1316,84 +867,6 @@
       }
     },
     {
-      "key": "觅盘",
-      "name": "觅盘 • 搜索",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "timeout": 60,
-      "ext": {
-        "adapter": "mipan"
-      }
-    },
-    {
-      "key": "盘搜",
-      "name": "盘搜 • 搜索",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "timeout": 60,
-      "ext": {
-        "adapter": "pansou"
-      }
-    },
-    {
-      "key": "酷乐",
-      "name": "酷乐 • 搜索",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "timeout": 60,
-      "ext": {
-        "adapter": "kule"
-      }
-    },
-    {
-      "key": "百酷",
-      "name": "百酷 • 搜索",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "timeout": 60,
-      "ext": {
-        "adapter": "baiku"
-      }
-    },
-    {
-      "key": "趣盘",
-      "name": "趣盘 • 搜索",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "timeout": 60,
-      "ext": {
-        "adapter": "qupanso"
-      }
-    },
-    {
-      "key": "鬼鬼",
-      "name": "鬼鬼 • 搜索",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/pan.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0,
-      "timeout": 60,
-      "ext": {
-        "adapter": "guigui"
-      }
-    },
-    {
       "key": "88看球",
       "name": "88 • 看球",
       "type": 3,
@@ -1406,66 +879,6 @@
       },
       "ext": {
         "adapter": "sports88"
-      }
-    },
-    {
-      "key": "飞球体育",
-      "name": "飞球 • 体育",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/media.js",
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "style": {
-        "type": "list"
-      },
-      "ext": {
-        "adapter": "sportsfeiqiu"
-      }
-    },
-    {
-      "key": "瓜子体育",
-      "name": "瓜子 • 体育",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/media.js",
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "style": {
-        "type": "list"
-      },
-      "ext": {
-        "adapter": "sportsguazi"
-      }
-    },
-    {
-      "key": "咖啡体育",
-      "name": "咖啡 • 体育",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/media.js",
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "style": {
-        "type": "list"
-      },
-      "ext": {
-        "adapter": "sportskafei"
-      }
-    },
-    {
-      "key": "球通体育",
-      "name": "球通 • 体育",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/media.js",
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "style": {
-        "type": "list"
-      },
-      "ext": {
-        "adapter": "sportqiutong"
       }
     },
     {
@@ -1484,21 +897,6 @@
       }
     },
     {
-      "key": "蜻蜓FM",
-      "name": "蜻蜓 • FM",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/media.js",
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "style": {
-        "type": "list"
-      },
-      "ext": {
-        "adapter": "qingtingfm"
-      }
-    },
-    {
       "key": "听友听书",
       "name": "听友 • 听书",
       "type": 3,
@@ -1511,34 +909,6 @@
       },
       "ext": {
         "adapter": "tingtingyou"
-      }
-    },
-    {
-      "key": "世界听书",
-      "name": "世界 • 听书",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/python.js",
-      "style": {
-        "type": "list"
-      },
-      "ext": {
-        "adapter": "世界听书"
-      }
-    },
-    {
-      "key": "堇夏听书",
-      "name": "堇夏 • 听书",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/media.js",
-      "searchable": 1,
-      "quickSearch": 0,
-      "changeable": 0,
-      "ext": {
-        "url": "https://m.ting15.com",
-        "adapter": "tingjinxia"
-      },
-      "style": {
-        "type": "list"
       }
     },
     {
@@ -1799,44 +1169,6 @@
       }
     },
     {
-      "key": "电影天堂",
-      "name": "影视 • 电影天堂",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "playerType": 2,
-      "ext": {
-        "adapter": "maccms1",
-        "url": "https://api.dyttcj.com/api.php/provide/vod",
-        "macType": 1
-      }
-    },
-    {
-      "key": "xkyk_4k_pan",
-      "name": "影视 • 星光4K[直连]",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "categories": [
-        "电影",
-        "电视剧",
-        "动漫",
-        "综艺",
-        "纪录片"
-      ],
-      "ext": {
-        "adapter": "maccms1",
-        "url": "https://api.ffzyapi.com/api.php/provide/vod",
-        "macType": 1
-      }
-    },
-    {
       "key": "天涯采集",
       "name": "影视 • 天涯",
       "type": 3,
@@ -1854,124 +1186,6 @@
         "adapter": "maccms1",
         "url": "https://tyyszy.com/api.php/provide/vod",
         "macType": 1
-      }
-    },
-    {
-      "key": "量子",
-      "name": "影视 • 量子[直连]",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "searchable": 1,
-      "categories": [
-        "动作片",
-        "喜剧片",
-        "爱情片",
-        "科幻片",
-        "恐怖片",
-        "剧情片",
-        "战争片",
-        "国产剧",
-        "香港剧",
-        "韩国剧",
-        "欧美剧",
-        "记录片",
-        "台湾剧",
-        "日本剧",
-        "海外剧",
-        "泰国剧",
-        "大陆综艺",
-        "港台综艺",
-        "日韩综艺",
-        "欧美综艺",
-        "国产动漫",
-        "日韩动漫",
-        "欧美动漫",
-        "港台动漫",
-        "海外动漫"
-      ],
-      "ext": {
-        "adapter": "maccms1",
-        "url": "https://lzzyapi.com/api.php/provide/vod/?ac=list",
-        "macType": 1
-      }
-    },
-    {
-      "key": "非凡",
-      "name": "影视 • 非凡[直连]",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "searchable": 1,
-      "categories": [
-        "动作片",
-        "喜剧片",
-        "爱情片",
-        "科幻片",
-        "恐怖片",
-        "剧情片",
-        "战争片",
-        "国产剧",
-        "香港剧",
-        "韩国剧",
-        "欧美剧",
-        "记录片",
-        "台湾剧",
-        "日本剧",
-        "海外剧",
-        "泰国剧",
-        "大陆综艺",
-        "港台综艺",
-        "日韩综艺",
-        "欧美综艺",
-        "国产动漫",
-        "日韩动漫",
-        "欧美动漫",
-        "港台动漫",
-        "海外动漫"
-      ],
-      "ext": {
-        "adapter": "maccms1",
-        "url": "http://ffzy.tv/api.php/provide/vod/",
-        "macType": 1
-      }
-    },
-    {
-      "key": "索尼",
-      "name": "影视 • 索尼[直连]",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "searchable": 1,
-      "categories": [
-        "动作片",
-        "喜剧片",
-        "爱情片",
-        "科幻片",
-        "恐怖片",
-        "剧情片",
-        "战争片",
-        "国产剧",
-        "欧美剧",
-        "港剧",
-        "台剧",
-        "韩剧",
-        "日剧",
-        "泰剧",
-        "纪录片",
-        "海外剧",
-        "大陆综艺",
-        "港台综艺",
-        "日韩综艺",
-        "欧美综艺",
-        "国产动漫",
-        "日韩动漫",
-        "欧美动漫",
-        "港台动漫",
-        "海外动漫",
-        "影视解说"
-      ],
-      "ext": {
-        "adapter": "maccms0",
-        "url": "https://api.ffzyapi.com/api.php/provide/vod",
-        "macType": 0
       }
     },
     {
@@ -2013,107 +1227,6 @@
       }
     },
     {
-      "key": "极速资源",
-      "name": "影视 • 极速[直连]",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "searchable": 1,
-      "categories": [
-        "欧美剧",
-        "香港剧",
-        "韩剧",
-        "日剧",
-        "马泰剧",
-        "动作片",
-        "爱情片",
-        "喜剧片",
-        "科幻片",
-        "恐怖片",
-        "剧情片",
-        "战争片",
-        "记录片",
-        "动漫",
-        "内地剧",
-        "动画片",
-        "中国动漫",
-        "日本动漫",
-        " 欧美动漫",
-        "综艺",
-        "台湾剧",
-        "体育赛事",
-        "大陆综艺",
-        "日韩综艺",
-        "港台综艺",
-        "欧美综艺",
-        "灾难片",
-        "悬疑片",
-        "犯罪片",
-        "奇幻片",
-        "短剧"
-      ],
-      "header": {
-        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1"
-      },
-      "ext": {
-        "adapter": "maccms1",
-        "url": "https://jszyapi.com/api.php/provide/vod/?ac=list",
-        "macType": 1
-      }
-    },
-    {
-      "key": "建安采集",
-      "name": "影视 • 建安",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "changeable": 1,
-      "playerType": 2,
-      "ext": {
-        "adapter": "maccms1",
-        "url": "http://154.219.117.232:9981/jacloudapi.php/provide/vod",
-        "macType": 1
-      }
-    },
-    {
-      "key": "率率",
-      "name": "影视 • 率率[直连]",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1,
-      "categories": [
-        "国产剧",
-        "韩剧",
-        "日剧",
-        "港剧",
-        "台剧",
-        "动作片",
-        "喜剧片",
-        "爱情片",
-        "科幻片",
-        "战争片",
-        "恐怖片",
-        "剧情片",
-        "国产动漫",
-        "日韩动漫",
-        "欧美动漫",
-        "大陆综艺",
-        "日韩综艺"
-      ],
-      "ext": {
-        "adapter": "maccms1",
-        "url": "https://api.ukuapi.com/api.php/provide/vod",
-        "macType": 1
-      }
-    },
-    {
       "key": "百度",
       "name": "百度",
       "type": 3,
@@ -2141,19 +1254,6 @@
       "ext": {
         "adapter": "maccms1",
         "url": "https://api.apibdzy.com/api.php/provide/vod?ac=list",
-        "macType": 1
-      }
-    },
-    {
-      "key": "暴風",
-      "name": "影视 • 暴風[直连]",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/6439615/quickjs/jsm/util.js",
-      "searchable": 1,
-      "changeable": 1,
-      "ext": {
-        "adapter": "maccms1",
-        "url": "https://apibfzy.com/api.php/provide/vod/",
         "macType": 1
       }
     },
@@ -2286,24 +1386,6 @@
       "name": "音频 • A8音乐",
       "type": 3,
       "api": "https://raw.githubusercontent.com/qist/tvbox/master/js/A8音乐.js"
-    },
-    {
-      "key": "drpy_js_DJ音乐",
-      "name": "音频 • DJ音乐",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/qist/tvbox/master/js/DJ音乐.js",
-      "changeable": 0,
-      "style": {
-        "type": "rect",
-        "ratio": 1
-      }
-    },
-    {
-      "key": "drpy_js_蜻蜓FM",
-      "name": "广播 • 蜻蜓FM",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/qist/tvbox/master/js/蜻蜓FM.js",
-      "changeable": 0
     },
     {
       "key": "drpy_js_博看听书",

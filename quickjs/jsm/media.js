@@ -3,7 +3,7 @@ import {compatEnvGet, compatHttp, compatJson} from "../lib/runtime.js";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
 const MOBILE_UA = "Mozilla/5.0 (Linux; Android 10; TVBox) AppleWebKit/537.36 Chrome/124 Safari/537.36";
 const adapters = {
-    sports88, sportsfeiqiu: sports88, sportsguazi: sports88, sportskafei, sportqiutong,
+    sports88, sportsfeiqiu, sportsguazi, sportskafei, sportqiutong,
     djuu, qingtingfm, tingtingyou, tingbokan, tingjinxia, firstaid,
     yst, bili, biliys, acfun, qishui, tongqu,
 };
@@ -78,7 +78,11 @@ function sports88(options) {
             return one({vod_id: id, vod_play_from: "88看球", vod_play_url: links.map((x) => x.name + "$" + String(x.url).replaceAll("#", "***")).join("#")});
         },
         search: empty,
-        play: async (flag, id) => play(String(id).replaceAll("***", "#"), headers),
+        play: async (flag, id) => {
+            const target = String(id).replaceAll("***", "#");
+            if (/play\.sportsteam/i.test(target)) return {parse: 1, jx: 0, url: target, header: headers};
+            return play(target, headers);
+        },
     };
 }
 
@@ -91,10 +95,11 @@ function sportsfeiqiu() {
             if (o.url) endpoint = trimSlash(o.url);
             imei = String(o.imei || imei);
             const cfg = aesDecrypt(String((await compatHttp("https://pullcfg.butueaa.cn/domain/master/raw/18", {headers: {"User-Agent": "okhttp/4.2.2"}})).content || ""), key, key);
-            const hosts = JSON.parse(cfg);
+            const hosts = parseJsonFirst(cfg);
             endpoint = trimSlash(o.url || hosts[0] || endpoint);
             base = aesEncrypt(JSON.stringify({"api-version": "11", "im-uid": "", "invit-code": "", version: "2.3.6", "os-ver": "9", imid: "", "phone-model": "22081212C", imtoken: "", "dun-imei": "", imei, device: "1"}), key, key);
-            const domain = JSON.parse(aesDecrypt(String((await compatHttp(endpoint + "/v191/domain", {headers: requestHeaders()})).content || ""), key, key));
+            const domainText = aesDecrypt(String((await compatHttp(endpoint + "/v191/domain", {headers: requestHeaders()})).content || ""), key, key);
+            const domain = parseJsonFirst(domainText);
             playHost = domain.data?.openim_zb_api_list?.[0] || endpoint;
         },
         home: () => ({class: classes([["1", "足球"], ["2", "篮球"], ["101", "电竞"], ["3", "其他"]])}),
@@ -112,7 +117,7 @@ function sportsfeiqiu() {
             const [matchId, sportId] = id.split("|||");
             const data = aesEncrypt(JSON.stringify({sport_id: sportId, match_id: matchId, page: "0", page_size: "18"}), key, key);
             const raw = await text(endpoint + "/v171/matchs_live?data=" + encodeURIComponent(data), requestHeaders());
-            const rows = JSON.parse(aesDecrypt(raw, key, key)).data || [];
+            const rows = parseJsonFirst(aesDecrypt(raw, key, key)).data || [];
             if (!rows.length) return {list: []};
             return one({
                 vod_id: id, vod_name: rows[0].room_title,
@@ -125,8 +130,14 @@ function sportsfeiqiu() {
             await text(endpoint + "/v131/room?data=" + encodeURIComponent(aesEncrypt(JSON.stringify({room_id: roomId, sport_id: sportId, match_id: matchId}), key, key)), requestHeaders());
             const encrypted = aesEncrypt(JSON.stringify({room_id: roomId, sport_id: sportId, match_id: matchId, code_id: "gqzm"}), key, key);
             const response = await compatHttp(playHost + "/v230/play/url", {method: "POST", data: {data: encrypted}, headers: requestHeaders()});
-            const body = JSON.parse(aesDecrypt(String(response.content || ""), key, key));
-            return play(body.data?.play_url || "", {"User-Agent": "okhttp/4.2.2"});
+            const raw = String(response.content || "");
+            let body;
+            try { body = parseJsonFirst(raw); }
+            catch (_) { body = parseJsonFirst(aesDecrypt(raw, key, key)); }
+            const playData = body.data?.data || body.data || {};
+            const url = playData.play_url || "";
+            if (!url) throw new Error("飞球上游未返回播放地址（当前场次可能尚未开播）");
+            return play(url, {"User-Agent": "okhttp/4.2.2"});
         },
     };
 }
@@ -138,7 +149,7 @@ function sportsguazi() {
     const query = async (path, value) => {
         const response = await compatHttp(host + path, {method: "POST", data: {parameter: aesEncrypt(JSON.stringify(value), key, iv)}, headers});
         const outer = JSON.parse(String(response.content || "{}"));
-        return JSON.parse(aesDecrypt(String(outer.data || ""), key, iv));
+        return parseJsonFirst(aesDecrypt(String(outer.data || ""), key, iv));
     };
     return {
         home: () => ({class: classes([["hot", "热门"], ["nba", "NBA"], ["football", "足球"], ["basketball", "篮球"]])}),
@@ -861,6 +872,18 @@ function parseJson(raw) {
     try { return JSON.parse(String(raw || "{}").replace(/^\uFEFF/, "")); }
     catch (e) { throw new Error("接口返回的不是 JSON"); }
 }
+function parseJsonFirst(raw) {
+    const text = String(raw || "").trim();
+    try { return JSON.parse(text); } catch (_) {}
+    for (const start of ["{", "["]) {
+        const at = text.indexOf(start);
+        if (at < 0) continue;
+        for (let end = text.length; end > at; end--) {
+            try { return JSON.parse(text.slice(at, end)); } catch (_) {}
+        }
+    }
+    throw new Error("接口返回的不是 JSON");
+}
 function safe(v) { return v == null || String(v) === "null" ? "" : String(v); }
 function clean(v) { return String(v || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(); }
 function decodeHtml(v) { return clean(String(v || "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))); }
@@ -927,7 +950,10 @@ function expandKey(key) {
     for (let i = 0; i < 4; i++) words[i] = source.slice(i * 4, i * 4 + 4);
     for (let i = 4; i < 44; i++) {
         let temp = words[i - 1].slice();
-        if (i % 4 === 0) temp = temp.slice(1).concat(temp[0]).map((x) => SBOX[x]); temp[0] ^= rcon(i / 4);
+        if (i % 4 === 0) {
+            temp = temp.slice(1).concat(temp[0]).map((x) => SBOX[x]);
+            temp[0] ^= rcon(i / 4);
+        }
         words[i] = words[i - 4].map((x, n) => x ^ temp[n]);
     }
     return Array.from({length: 11}, (_, r) => words.slice(r * 4, r * 4 + 4).flat());
