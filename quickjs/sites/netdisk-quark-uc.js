@@ -84,6 +84,7 @@ function createNetdiskAdapter(provider, ext) {
     ));
     const searchType = String(firstValue(ext.pan_search_type, isQuark ? "QUARK" : "UC"));
     const searchApi = String(firstValue(ext.pan_search_url, readLocal("pan_search_url"), MELost_API));
+    const episodeValues = Object.create(null);
 
     token = normalizeToken(token);
 
@@ -125,8 +126,9 @@ function createNetdiskAdapter(provider, ext) {
         const playable = files.filter(isPlayable);
         if (!playable.length) throw new Error(providerName + " 分享中没有可播放的视频文件");
         const title = session.title || share.id;
-        const episodes = playable.map((file) => cleanEpisodeName(file.file_name) + "$" +
-            encodeEpisode(provider, {
+        const episodes = playable.map((file) => {
+            const name = cleanEpisodeName(file.file_name);
+            const encoded = encodeEpisode(provider, {
                 share: share.id,
                 pdir: share.pdir || "",
                 passcode: share.passcode || "",
@@ -135,7 +137,11 @@ function createNetdiskAdapter(provider, ext) {
                 token: file.share_fid_token || file.shareFidToken || "",
                 parent: file.pdir_fid || share.pdir || "0",
                 name: file.file_name,
-            }));
+            });
+            episodeValues[name] = encoded;
+            episodeValues[String(file.file_name || "")] = encoded;
+            return name + "$" + encoded;
+        });
         const picture = String(playable.find((x) => x.big_thumbnail) && playable.find((x) => x.big_thumbnail).big_thumbnail || "");
         return {
             list: [{
@@ -194,6 +200,13 @@ function createNetdiskAdapter(provider, ext) {
     }
 
     async function play(flag, encoded) {
+        const raw = String(encoded || "").trim();
+        if (!raw.startsWith("nd:")) {
+            encoded = episodeValues[raw] || episodeValues[raw.split("|").pop().trim()] || "";
+            if (!encoded) {
+                throw new Error(`无法从播放值解析 Quark/UC 文件 ID: ${raw}`);
+            }
+        }
         const file = decodeEpisode(encoded);
         if (file.provider && normalizeProvider(file.provider) !== provider) {
             throw new Error("播放值与当前网盘 provider 不一致");
@@ -215,8 +228,11 @@ function createNetdiskAdapter(provider, ext) {
             jx: 0,
             url: url,
             header: {
-                "User-Agent": providerName + " Cloud",
+                "User-Agent": isQuark
+                    ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+                    : NETDISK_UA,
                 Referer: referer,
+                Origin: referer.replace(/\/$/, ""),
                 Cookie: cookie,
             },
             threads: Math.max(threadLimit, vipThreadLimit),
@@ -431,8 +447,8 @@ function createNetdiskAdapter(provider, ext) {
     }
 
     function requireCookie() {
-        if (!cookie) cookie = firstValue(compatEnvGet(cookieKey), readWebCookie(provider));
-        if (!cookie) cookie = readWebCookie(provider);
+        const latest = firstValue(compatEnvGet(cookieKey), readWebCookie(provider));
+        if (latest) cookie = latest;
         if (!cookie) {
             throw new Error(providerName + " 尚未登录：打开“网盘登录中心”扫码登录后再同步；也可填写 ext." + cookieKey);
         }

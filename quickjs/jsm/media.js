@@ -184,7 +184,7 @@ function sportskafei() {
                     vod_play_url: (body.data?.signals || []).map((x) => x.name + "$" + x.stream_url).join("#")});
             } catch (_) { return {list: []}; }
         },
-        search: empty, play: direct,
+        search: empty, play: async (flag, id) => play(id, Object.assign({}, headers, {Referer: "https://kafeizhibo.cc/"})),
     };
 }
 
@@ -459,7 +459,7 @@ function yst() {
 function bili(options) {
     let cookie = env("bili_cookie", options.cookie || "");
     let mode = options.n || options.name || "哔哩合集";
-    const headers = () => ({"User-Agent": UA, Cookie: cookie.replace(/,/g, "%2C"), Referer: "https://www.bilibili.com/"});
+    const headers = () => ({"User-Agent": UA, Cookie: cookie, Referer: "https://www.bilibili.com/", Origin: "https://www.bilibili.com"});
     const normal = [["搞笑", "搞笑"], ["游戏", "游戏"], ["影视集锦", "影视集锦"], ["科技数码", "科技数码"], ["音乐", "音乐"], ["明星娱乐", "明星娱乐"], ["三农", "三农"], ["播客", "播客"], ["体育运动", "体育运动"], ["知识", "知识"], ["美妆穿搭", "美妆穿搭"], ["VLOG", "VLOG"], ["动物星球", "动物星球"], ["家庭生活", "家庭生活"], ["美食", "美食"], ["动画漫画", "动画漫画"], ["汽车", "汽车"], ["手工绘画", "手工绘画"], ["资讯", "资讯"], ["舞蹈", "舞蹈"]];
     return {
         init: async (o) => {
@@ -467,6 +467,12 @@ function bili(options) {
             let value = o.cookie || env("bili_cookie", cookie);
             if (/^https?:/.test(value)) try { value = (await json(value)).cookie || ""; } catch (_) { value = ""; }
             cookie = value;
+            if (!cookie) {
+                try {
+                    const fingerprints = (await json("https://api.bilibili.com/x/frontend/finger/spi", headers())).data || {};
+                    cookie = ["buvid3=" + String(fingerprints.b_3 || ""), "buvid4=" + String(fingerprints.b_4 || "")].filter(x => !x.endsWith("=")).join("; ");
+                } catch (_) {}
+            }
         },
         home: () => {
             let cats = normal;

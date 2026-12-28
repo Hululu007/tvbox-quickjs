@@ -371,8 +371,13 @@ function createMacCms(options, mode) {
         for (const [key, value] of Object.entries(query)) {
             if (value != null && value !== "") params.set(key, String(value));
         }
-        const url = (base.includes("?") ? base + "&" : base + (/[/?]api\.php/.test(base) ? "" : endpoint) + "?") + params;
-        return compatJson(url, {headers, timeout: number(options.timeout, 15000)});
+        const completeEndpoint = /\/(?:api(?:\.php)?\/)?provide\/vod\/?$/i.test(base);
+        const url = (base.includes("?") ? base + "&" : base + (completeEndpoint ? "" : endpoint) + "?") + params;
+        const response = await compatHttp(url, {headers, timeout: number(options.timeout, 15000)});
+        if (response.error || Number(response.code || 200) >= 400)
+            throw new Error(`MacCMS 请求失败: HTTP ${Number(response.code || 0)} ${response.error || ""}`.trim());
+        const raw = String(response.content || "");
+        return JSON.parse(raw.replace(/"vod_id"\s*:\s*(\d{16,})(?=\s*[,}])/g, '"vod_id":"$1"'));
     }
     function macClass(row) {
         return {type_id: String(row.type_id ?? row.typeId ?? row.id ?? ""), type_name: String(row.type_name ?? row.typeName ?? row.name ?? "")};

@@ -566,10 +566,22 @@ async function appRJ(options) {
 }
 
 async function appTe() {
-    const base="https://api.bteys.com";
+    const base="http://api.bteys.com";
     const headers={"User-Agent":UA,clientname:"baitiane",version:"220"};
     async function request(path) {
-        const outer=await text(base+path,{headers});let parsed=JSON.parse(outer);
+        let outer="",last;
+        for(let attempt=0;attempt<3;attempt++){
+            try{
+                const value=await compatHttp(base+path,{headers,timeout:12000,callTimeout:12000});
+                if(Number(value.code)>=200&&Number(value.code)<500&&Number(value.code)!==429){
+                    outer=String(value.content||"");break;
+                }
+                last=new Error(`HTTP ${value.code}: ${base+path}`);
+            }catch(error){last=error;}
+            if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));
+        }
+        if(!outer)throw last||new Error("Bteys 接口无响应");
+        let parsed=JSON.parse(outer);
         if(parsed.data && typeof parsed.data==="string"){
             if(parsed.data.length>32) parsed=JSON.parse(decodeUtf8(aesCbcDecrypt(base64Decode(parsed.data),
                 encodeUtf8("fb2ab11fa8111d7f"),encodeUtf8("43xGSCM9PQX8lTgU"))));
@@ -585,6 +597,7 @@ async function appTe() {
         async category(tid,pg){const x=await request(`/api/film/library?type=${encodeURIComponent(tid)}&ext_type=all&area=all&year=all&by=all&page=${pg}&clientname=baitiane&version=220`);
             return {page:pg,pagecount:9999,limit:9,list:(x.Library||[]).map(item)};},
         async detail(id){const d=(await request(`/api/index/detail?id=${encodeURIComponent(id)}&clientname=baitiane&version=220`)).detail||{};
+            if(!d||!d.id)throw new Error("天鹅详情数据为空或上游 ID 已失效");
             const from=[],urls=[],keep=new Set(["selfbte","zijianm3u8","shvip","qsvip","SH4K","jsm3u8","1080zyk","bfzym3u8","ffm3u8","hnm3u8"]);
             for(const p of d.players||[])if(keep.has(p.key)&&p.app_parse&&p.app_parse.url&&(p.datas||[]).length){from.push(p.name);
                 urls.push(p.datas.map(x=>`${x.text}$${p.app_parse.url.trim()}${x.play_url}`).join("#"));}
@@ -793,18 +806,25 @@ function makeAiMovie(name, defaultHost, secret) {
         for(const value of Array.isArray(options.site)?options.site:String(options.site||options.host||options.url||defaultHost).split(/[,;]/))if(/^https?:/.test(value))sites.push(trimSlash(value));
         if(!sites.length)sites.push(defaultHost);
         let host=sites[0],cookie="";
+        const jarName="ai-movie-"+name;
         const addBlocked=x=>{for(const v of Array.isArray(x)?x:String(x||"").split(","))if(v.trim())blocked.add(v.trim().toLowerCase());};
         addBlocked(options.blockedFroms);
         function headers(method,path){const stamp=String(Date.now()),nonce=randomHex(32),sig=hex(hmac(encodeUtf8(secret),encodeUtf8(method.toUpperCase()+"\n"+path+"\n"+stamp+"\n"+nonce),sha256,32));
             const h={"User-Agent":UA,"x-ai-movie-timestamp":stamp,"x-ai-movie-nonce":nonce,"x-ai-movie-signature":sig,
                 "x-ai-movie-client-name":"movie-search-frontend","x-ai-movie-client-version":"1.0.0","x-ai-movie-protocol-version":"2026-07-05.library-v2.playback-v1"};
             if(cookie)h.Cookie=cookie;return h;}
-        async function request(path,method="GET",body){let last;
-            for(const candidate of [host,...sites.filter(x=>x!==host)])try{const response=await http(candidate+path,{method,body,headers:Object.assign(method==="POST"?{"Content-Type":"application/json"}:{},headers(method,path))});
-                const value=JSON.parse(String(response.content||"{}"));if(value.error||value.errorCode)continue;host=candidate;return value;}catch(e){last=e;}
+        async function request(path,method="GET",body,retried=false){let last;
+            for(const candidate of [host,...sites.filter(x=>x!==host)])try{
+                const response=await http(candidate+path,{method,body,jar:jarName,headers:Object.assign(method==="POST"?{"Content-Type":"application/json"}:{},headers(method,path))});
+                if(Number(response.code)===401&&!retried){cookie="";await session(true);return request(path,method,body,true);}
+                const value=JSON.parse(String(response.content||"{}"));
+                if(value.error||value.errorCode)continue;host=candidate;return value;
+            }catch(e){last=e;}
             throw last||new Error(nameLabel+" API 无可用站点");}
-        async function session(){if(cookie)return;const path="/v1/users/anonymous",response=await http(host+path,{method:"POST",body:"{}",headers:Object.assign({"Content-Type":"application/json"},headers("POST",path))});
-            const value=response.headers||{},raw=value["set-cookie"]||value["Set-Cookie"]||"";const m=String(raw).match(/ai_movie_session=[^;]+/);if(m)cookie=m[0];}
+        async function session(force=false){if(cookie&&!force)return;const path="/v1/users/anonymous",response=await http(host+path,{method:"POST",body:"{}",jar:jarName,headers:Object.assign({"Content-Type":"application/json"},headers("POST",path))});
+            const value=response.headers||{},raw=value["set-cookie"]||value["Set-Cookie"]||"";
+            const cookies=Array.isArray(raw)?raw.join(";"):String(raw),m=cookies.match(/ai_movie_session=[^;]+/);
+            if(m)cookie=m[0];if(!cookie&&Number(response.code)>=400)throw new Error(nameLabel+" 匿名播放会话创建失败 HTTP "+response.code);}
         const aiCard=x=>({vod_id:String(x.selected_variant_id||x.id||""),vod_name:x.title||"",vod_pic:x.poster_url||"",vod_remarks:x.remarks||String(x.year||"")});
         return {
             async home(){const x=await request("/v1/feed/home?scope=public&mode=preview&sections=8&cards=12"),list=[],seen=new Set();

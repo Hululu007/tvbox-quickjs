@@ -259,7 +259,7 @@ function createMusic() {
 }
 
 function createBili() {
-    let cookie = "", classes = [];
+    let cookie = "", classes = [], fingerprinted = false;
     function init(options) {
         cookie = String(options.cookie || options.token || "");
         if (!cookie && options.SESSDATA) cookie = "SESSDATA=" + options.SESSDATA;
@@ -329,9 +329,20 @@ function createBili() {
         return player(row.url, biliHeaders());
     }
     async function biliJson(url) {
+        if (!cookie && !fingerprinted) {
+            fingerprinted = true;
+            try {
+                const fingerprint = await getJson("https://api.bilibili.com/x/frontend/finger/spi", {headers: biliHeaders()});
+                const data = fingerprint.data || {};
+                if (data.b_3) cookie = "buvid3=" + String(data.b_3) + "; buvid4=" + String(data.b_4 || "");
+            } catch (_) {}
+        }
         return getJson(url, {headers: biliHeaders()});
     }
-    function biliHeaders() { return {"User-Agent": UA, "Referer": "https://www.bilibili.com/", "Cookie": cookie}; }
+    function biliHeaders() {
+        return {"User-Agent": UA, "Referer": "https://www.bilibili.com/",
+            "Origin": "https://www.bilibili.com", "Cookie": cookie};
+    }
     function biliCards(rows) {
         return arrayOf(rows).map((item) => ({
             vod_id: String(item.aid || item.id || "").replace(/^av/, ""), vod_name: clean(item.title),

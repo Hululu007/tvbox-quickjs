@@ -193,6 +193,7 @@ function runQuery(html, query) {
     if (query.all) return queryRows(html, query);
     const row = query.selector ? String(globalThis.pdfa(html, query.selector)[0] || html) : String(html || "");
     if (query.fields) return queryFields(row, query.fields);
+    if (query.attribute) return globalThis.pdfh(html, query.selector + "&&" + query.attribute) || "";
     return globalThis.pdfh(html, query.selector + "&&Text") || "";
 }
 

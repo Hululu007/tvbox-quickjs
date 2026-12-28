@@ -339,15 +339,13 @@ export default function createSpider(site) {
     }
 
     async function requireAuth() {
-        if (!cookie) {
-            cookie = normalizeCookie(first(
-                compatEnvGet("baidu_cookie"),
-                options.baidu_cookie,
-                options.cookie,
-                readWebCookie()
-            ), options.bduss, options.stoken);
-        }
-        if (!cookie) cookie = normalizeCookie(readWebCookie());
+        const latest = first(
+            compatEnvGet("baidu_cookie"),
+            options.baidu_cookie,
+            options.cookie,
+            readWebCookie()
+        );
+        if (latest) cookie = normalizeCookie(latest, options.bduss, options.stoken);
         if (cookie) {
             const hasBduss = /(?:^|;\s*)BDUSS=[^;]+/i.test(cookie);
             const hasStoken = /(?:^|;\s*)STOKEN=[^;]+/i.test(cookie);
@@ -404,7 +402,8 @@ export default function createSpider(site) {
     }
 
     function authHeaders(referer) {
-        if (!cookie) cookie = normalizeCookie(readWebCookie());
+        const latest = first(compatEnvGet("baidu_cookie"), readWebCookie());
+        if (latest) cookie = normalizeCookie(latest, options.bduss, options.stoken);
         const headers = {"User-Agent": UA, Referer: referer || PAN};
         if (cookie) headers.Cookie = cookie;
         return headers;
