@@ -502,7 +502,10 @@ function bili(options) {
             const body = await json(`https://api.bilibili.com/x/player/playurl?avid=${aid}&cid=${cid}&qn=127&fnval=4048&fourk=1`, headers());
             const result = body.data || {}, dash = result.dash || {};
             const urls = [dash.video?.[0]?.baseUrl, dash.audio?.[0]?.baseUrl].filter(Boolean);
-            if (urls.length) return {parse: 0, url: {values: values(urls.map((url, i) => [i ? "音频" : "视频", url]))}, header: headers()};
+            if (urls.length) {
+                const choices = values(urls.map((url, i) => [i ? "音频" : "视频", url]));
+                return {parse: 0, url: choices[0].v, quality: {values: choices, position: 0}, header: headers()};
+            }
             return play(result.durl?.[0]?.url || "", headers());
         },
     };
@@ -571,7 +574,8 @@ function acfun() {
             const rows = playInfo.adaptationSet?.[0]?.representation || [];
             const choices = rows.flatMap((x) => x.qualityType && x.backupUrl?.[0] ? [[x.qualityType, x.backupUrl[0]]] : []);
             if (!choices.length) return play("");
-            return {parse: 0, url: {values: values(choices)}, header: headers};
+            const list = values(choices);
+            return {parse: 0, url: list[0].v, quality: {values: list, position: 0}, header: headers};
         },
     };
 }

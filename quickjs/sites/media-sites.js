@@ -200,7 +200,14 @@ function createDouDou() {
             vod_remarks: subject.rating && subject.rating.value != null ? "评分：" + subject.rating.value : "",
         };
     }
-    return {home, homeVod: () => ({list: []}), category, detail: emptyDetail, search: emptySearch, play: directPlay};
+    async function detail(id) {
+        const value = String(Array.isArray(id) ? id[0] : id || ""), parts = value.split("###");
+        let name = parts[1] || parts[0] || "";
+        try { name = decodeURIComponent(name); } catch (_) {}
+        return {list: [{vod_id: value, vod_name: name.replace(/^msearch:/, "") || "豆瓣条目", vod_pic: "",
+            vod_content: "豆瓣为元数据索引，请通过名称搜索可播放源。", vod_play_from: "", vod_play_url: ""}]};
+    }
+    return {home, homeVod: () => ({list: []}), category, detail, search: emptySearch, play: directPlay};
 }
 
 function createMusic() {

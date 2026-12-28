@@ -107,13 +107,22 @@ function createNetdiskAdapter(provider, ext) {
 
     async function category(tid, pg, extend) {
         const value = String(extend.kw || extend.keyword || "").trim();
-        if (tid === "push" || tid.startsWith("input:") || isShareLink(value)) {
+        if (tid === "push" || tid.startsWith("input:")) {
+            return value ? detailFromShare(value) : {list: [], folder: true};
+        }
+        if (isShareLink(value)) {
             return value ? detailFromShare(value) : {list: [], folder: true};
         }
         return value ? search(value, pg) : {list: [], folder: true};
     }
 
     async function detail(id) {
+        if (String(id || "").startsWith("input:")) return {
+            list: [{
+                vod_id: id, vod_name: "粘贴 " + providerName + " 分享链接", vod_tag: "folder",
+                style: {type: "input"}, vod_play_from: "", vod_play_url: "",
+            }],
+        };
         const input = extractShare(String(id || ""));
         return detailFromShare(input);
     }
@@ -478,12 +487,18 @@ function parseNetdiskExt(ext, site) {
 
 function parseShare(value, provider) {
     let input = String(value || "").trim().replace(/^q-:/i, "https://pan.quark.cn/s/").replace(/^u-:/i, "https://drive.uc.cn/s/");
+    const outsidePassword = (input.match(/(?:提取码|访问码|密码|pwd|passcode|password)\s*[:：=]?\s*([A-Za-z0-9_-]{4,12})/i) || [])[1] || "";
+    const url = (input.match(/https?:\/\/(?:pan|drive|drive-pc|cloud)\.(?:quark|uc)\.cn\/s\/[^\s"'<>）)]+/i) || [])[0] || "";
+    if (url) input = url;
     input = input.replace("?entry=funletu", "").replace("?public=1", "");
     let match = input.match(/(?:pan\.quark\.cn|drive-pc\.quark\.cn|drive\.quark\.cn)\/s\/([^/?#]+)/i);
     if (match && provider === "uc") throw new Error("Quark 分享链接不能用于 UC provider");
     if (!match) match = input.match(/(?:drive|cloud)\.uc\.cn\/s\/([^/?#]+)/i);
     if (match && /uc\.cn/i.test(input) && provider === "quark") throw new Error("UC 分享链接不能用于 Quark provider");
-    if (!match && /^[A-Za-z0-9_-]{6,}$/.test(input)) return {id: input, passcode: "", pdir: ""};
+    if (!match) {
+        const bare = input.match(/^([A-Za-z0-9_-]{6,})(?:[#?,]?\s*(?:提取码|访问码|密码|pwd|passcode|password)?\s*[:：=]?\s*([A-Za-z0-9_-]{4,12}))?$/i);
+        if (bare) return {id: bare[1], passcode: bare[2] || outsidePassword, pdir: ""};
+    }
     if (!match) throw new Error("无法从链接解析 Quark/UC 分享 ID");
     const q = input.indexOf("?");
     const query = q >= 0 ? input.slice(q + 1).split("#")[0] : "";
@@ -491,7 +506,7 @@ function parseShare(value, provider) {
     const pdir = (input.match(/#\/list\/share\/([^/?#]+)/) || input.match(/[?&]pdir_fid=([^&#]+)/) || [])[1] || "";
     return {
         id: String(match[1]).trim(),
-        passcode: String(params.pwd || params.passcode || params.password || ""),
+        passcode: String(params.pwd || params.passcode || params.password || outsidePassword),
         pdir: decodeURIComponent(pdir),
     };
 }
@@ -501,8 +516,7 @@ function isShareLink(value) {
 }
 
 function extractShare(value) {
-    const match = String(value || "").match(/https?:\/\/[^\s"'<>]+/);
-    return match ? match[0].replace(/[),。，]+$/, "") : String(value || "").trim();
+    return String(value || "").trim();
 }
 
 function matchesProvider(url, provider) {

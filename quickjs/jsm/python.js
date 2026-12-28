@@ -1,4 +1,4 @@
-import {compatHttp, compatJson} from "../lib/runtime.js";
+import {compatHttp, compatJson, compatLocalGet, compatLocalSet} from "../lib/runtime.js";
 
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
 const adapters = {
@@ -847,7 +847,9 @@ function isPlayableMediaUrl(value) {
 
 function createDongpian(options) {
     let host = "https://dongpian9.com";
-    let cookie = "", guestReady = false;
+    let cookie = String(compatLocalGet("dongpian-cookie") || ""), guestReady = Boolean(cookie),
+        anonymousId = String(compatLocalGet("dongpian-anonymous-id") || "web_" + uuid());
+    if (!compatLocalGet("dongpian-anonymous-id")) compatLocalSet("dongpian-anonymous-id", anonymousId);
     const signKey = encode("8b9a908a05eac640e1ee06f52acaa741bfe4ba9e004eeffdbeb635e532e06666");
     const classes = [["movie", "电影"], ["series", "电视剧"], ["anime", "动漫"], ["variety", "综艺"], ["short_drama", "短剧"]];
     const headers = {"User-Agent": UA, Accept: "application/json", "Accept-Language": "zh-CN,zh;q=0.9"};
@@ -855,6 +857,9 @@ function createDongpian(options) {
         const ts = String(Date.now()), nonce = randomHex(32), hostname = new URL(host).host;
         const signature = bytesHex(hmacSha256(signKey, encode(`${method}\n${fullPath}\n${ts}\n${nonce}`)));
         return {"X-AI-Movie-Site-Host": hostname, "x-ai-movie-timestamp": ts, "x-ai-movie-nonce": nonce, "x-ai-movie-signature": signature,
+            "x-ai-movie-client-name": "movie-search-frontend", "x-ai-movie-client-version": "1.0.0",
+            "x-ai-movie-build-version": "dongpiandi-v2026.10.04.1-episode-resume-efd9a7f2e87e-web",
+            "x-ai-movie-protocol-version": "2026-07-05.library-v2.playback-v1",
             ...headers, Origin: host, Referer: host + "/"};
     }
     function fullPath(path, params) {
@@ -866,25 +871,23 @@ function createDongpian(options) {
         return httpJson(host + target, {jar: "dongpian-session", headers: requestHeaders("GET", target)});
     }
     async function signedPost(path, body) {
-        const send = () => httpJson(host + path, {method: "POST", data: JSON.stringify(body), postType: "json",
+        return httpJson(host + path, {method: "POST", data: JSON.stringify(body), postType: "json",
             jar: "dongpian-session", headers: Object.assign(requestHeaders("POST", path), {"Content-Type": "application/json"})});
-        try { return await send(); }
-        catch (error) {
-            if (!/401|会话|登录/i.test(String(error && error.message || error))) throw error;
-            guestReady = false; cookie = ""; await ensureGuest();
-            return send();
-        }
     }
     function requestHeaders(method, path) {
         const result = signed(method, path);
         if (cookie) result.Cookie = cookie;
         return result;
     }
-    async function ensureGuest() {
-        if (guestReady) return;
+    async function ensureGuest(force = false) {
+        if (guestReady && !force) return;
+        if (force) {
+            guestReady = false; cookie = "";
+            compatLocalSet("dongpian-cookie", "");
+        }
         const path = "/v1/users/anonymous";
         const response = await compatHttp(host + path, {
-            method: "POST", body: "{}", jar: "dongpian-session",
+            method: "POST", body: JSON.stringify({anonymous_id: anonymousId}), jar: "dongpian-session",
             headers: Object.assign(requestHeaders("POST", path), {"Content-Type": "application/json"}),
         });
         const code = Number(response && response.code || 0);
@@ -896,7 +899,10 @@ function createDongpian(options) {
                 .map((match) => match[1])
                 .filter(Boolean)
                 .map((value) => "ai_movie_session=" + value));
-        if (session.length) cookie = session[session.length - 1];
+        if (session.length) {
+            cookie = session[session.length - 1];
+            compatLocalSet("dongpian-cookie", cookie);
+        }
         guestReady = true;
     }
     function card(row) {
@@ -924,7 +930,10 @@ function createDongpian(options) {
         }
         return output;
     }
-    function official(data) { return (data.line_options || []).filter((row) => row.url_kind === "resolve_ticket" || String(row.url || "").startsWith("resolve://")); }
+    function official(data) {
+        return (data.line_options || []).filter((row) =>
+            row.url_kind === "resolve_ticket" || String(row.url || "").startsWith("resolve://") || isPlayableMediaUrl(row.url));
+    }
     function lineName(value, used) {
         const base = String(value || "").replace(/[$#|~]/g, " ").trim() || "官方"; let name = base, index = 2;
         while (used.has(name)) name = `${base}(${index++})`;
@@ -958,20 +967,34 @@ function createDongpian(options) {
         if (isPlayableMediaUrl(raw)) return {parse: 0, url: raw, header: headersOut, playUrl: ""};
         let index = null, token = raw;
         if (raw.includes("~")) { const [prefix, rest] = raw.split("~", 2); if (/^\d+$/.test(prefix)) { index = Number(prefix); token = rest; } }
-        const data = await signedGet(`/v1/playback/resolve/${encodeURIComponent(token)}`, {view: "compact"});
-        const choices = official(data);
-        let url = "";
-        if (index != null && index < choices.length) url = await resolveTicket(String(choices[index].url || "").replace(/^resolve:\/\//, ""));
-        if (!url) {
-            for (const choice of choices) {
-                url = await resolveTicket(String(choice.url || "").replace(/^resolve:\/\//, ""));
-                if (url) break;
+        async function resolveChoices() {
+            const data = await signedGet(`/v1/playback/resolve/${encodeURIComponent(token)}`, {view: "compact"});
+            return [official(data), data];
+        }
+        async function resolveUrl(choices, data) {
+            const ordered = index != null && index < choices.length ? [choices[index], ...choices.filter((_, i) => i !== index)] : choices;
+            let result = "";
+            for (const choice of ordered) {
+                result = isPlayableMediaUrl(choice.url) ? choice.url :
+                    await resolveTicket(String(choice.url || "").replace(/^resolve:\/\//, ""));
+                if (result) break;
             }
+            if (!result) result = Object.values(((data.current_episode || {}).urls || {})).find((x) => isPlayableMediaUrl(x)) || "";
+            return result;
+        }
+        let [choices, data] = await resolveChoices(), url = "";
+        try { url = await resolveUrl(choices, data); }
+        catch (error) {
+            if (!/401|会话|登录/i.test(String(error && error.message || error))) throw error;
+            anonymousId = "web_" + uuid();
+            compatLocalSet("dongpian-anonymous-id", anonymousId);
+            await ensureGuest(true);
+            [choices, data] = await resolveChoices();
+            url = await resolveUrl(choices, data);
         }
         if (!url) {
-            const direct = (data.line_options || []).filter((row) => row.resolved && /^https?:/.test(row.url || "") && ["m3u8", "mp4"].includes(row.url_kind));
+            const direct = (data.line_options || []).filter((row) => isPlayableMediaUrl(row.url));
             url = ((direct.find((x) => x.selected) || direct[0] || {}).url || "");
-            if (!url) url = Object.values(((data.current_episode || {}).urls || {})).find((x) => /^https?:/.test(String(x))) || "";
         }
         if (!isPlayableMediaUrl(url)) throw new Error("懂片帝未返回可播放媒体地址");
         return {parse: 0, url, header: headersOut, playUrl: ""};
@@ -1129,6 +1152,7 @@ function createHuayi(options) {
                 if (Number(code) === 200 && data) {
                     const fields = decodeProto(data);
                     zoneKey = [2, 3, 4, 5].map((n) => pbText(fieldValue(fields, n))).join("");
+                    if (zoneKey) settings.publicKey = zoneKey;
                 }
             } catch (_) {}
         }
@@ -1143,6 +1167,8 @@ function createHuayi(options) {
     async function postProto(path, params) {
         const response = await compatHttp(host + path, {method: "POST", data: bytesToBody(requestBody(params)), headers: protoHeaders()});
         const fields = decodeProto(bytesOf(response.content));
+        const code = Number(fieldValue(fields, 1, 0)), message = pbText(fieldValue(fields, 2));
+        if (code !== 200 && code !== 0) throw new Error("华谊接口失败（code " + code + (message ? "：" + message : "") + "）");
         return fieldValue(fields, 3) || new Uint8Array();
     }
     function jsonData(path) {
@@ -1202,7 +1228,8 @@ function createHuayi(options) {
             page: pg, pagecount: 999, limit: 21, total: 999};
     }
     async function detail(id) {
-        const data = detailData(await postProto("/api/proto/v5/drama/getDetail", {id}));
+        const raw = await postProto("/api/proto/v5/drama/getDetail", {id});
+        const data = detailData(raw);
         const groups = new Map();
         for (const row of data.videos) {
             const name = row.source_cn || "橘汁", path = row.path;
@@ -1391,11 +1418,13 @@ function createTingshu(options) {
     }
     async function bookToAlbum(id) {
         const book = await bookData(id);
+        const native = await nativeInfo(id, book);
+        if (native) return native;
         let info = null, hit = null;
         if (albumMap.has(id)) {
             try { info = await ensureAlbum(albumMap.get(id)); } catch (_) {}
         } else if (book.bookTitle && !tyMiss.has(id)) {
-            hit = await match(book.bookTitle, book.bookAnchor || "");
+            try { hit = await match(book.bookTitle, book.bookAnchor || ""); } catch (_) {}
             if (hit) {
                 albumMap.set(id, String(hit.id));
                 try { info = await ensureAlbum(String(hit.id)); } catch (_) {}
@@ -1405,7 +1434,7 @@ function createTingshu(options) {
             info.title = book.bookTitle || info.title; info.cover = book.bookImage || info.cover; info.desc = book.bookDesc || info.desc; info.teller = book.bookAnchor || info.teller;
             return info;
         }
-        return await nativeInfo(id, book) || info;
+        return info;
     }
     function buildVod(raw, info) {
         let episodes = [], flag = "拾音盘";
@@ -1438,12 +1467,14 @@ function createTingshu(options) {
     async function search(keyword) {
         await boot();
         const rows = [], seen = new Set();
-        for (const value of await tySearch(keyword)) {
-            const normalizedName = normalized(value.title);
-            seen.add(normalizedName);
-            rows.push({vod_id: "ty_" + String(value.id || ""), vod_name: value.title || "", vod_pic: value.cover_url || "",
-                vod_remarks: `${value.teller || value.author || ""}·${value.count || "?"}集`});
-        }
+        try {
+            for (const value of await tySearch(keyword)) {
+                const normalizedName = normalized(value.title);
+                seen.add(normalizedName);
+                rows.push({vod_id: "ty_" + String(value.id || ""), vod_name: value.title || "", vod_pic: value.cover_url || "",
+                    vod_remarks: `${value.teller || value.author || ""}·${value.count || "?"}集`});
+            }
+        } catch (_) {}
         try {
             const data = await httpJson(query(base + "appSearch", {client: "babala-android", search: keyword, app_token: "abcSEARCH-2025"}), {headers: {"User-Agent": ua}});
             for (const row of (data.data || {}).bookData || []) {

@@ -146,7 +146,7 @@ function createACFun(options) {
         if (!urls.length) throw new Error("ACFun 未返回可播放媒体地址");
         const values = [];
         for (let i = 0; i + 1 < urls.length; i += 2) values.push({n: urls[i], v: urls[i + 1]});
-        return {parse: 0, jx: 0, url: {values}, header: headers};
+        return {parse: 0, jx: 0, url: values[0].v, quality: {values, position: 0}, header: headers};
     }
     return {home, homeVod, category, detail, search: async () => ({list: []}), play};
 }
@@ -189,6 +189,17 @@ function createAnimeBashi(options) {
             from.push("线路" + (index + 1));
             play.push(episodes.map((x) => safeName(clean(x.name)) + "$" + absolute(host, x.href)).join("#"));
         });
+        if (!from.length) {
+            const tabs = [...html.matchAll(/<ul[^>]+class=["'][^"']*\bplay_list\b[^"']*["'][^>]*>([\s\S]*?)<\/ul>/gi)];
+            tabs.forEach((group, index) => {
+                const episodes = [...group[1].matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
+                    .filter(x => x[1]).map(x => safeName(clean(x[2])) + "$" + absolute(host, x[1]));
+                if (episodes.length) {
+                    from.push("线路" + (index + 1));
+                    play.push(episodes.join("#"));
+                }
+            });
+        }
         if (!from.length) throw new Error("AnimeBashi 详情页未找到播放列表");
         const intro = array(parsed.intro).map(clean);
         return {list: [{
@@ -202,6 +213,13 @@ function createAnimeBashi(options) {
         const html = await requestText(absolute(host, id), headers);
         const iframe = match(html, /<iframe\b[^>]*\bsrc=["']([^"']+)/i);
         if (!iframe) throw new Error("AnimeBashi 播放页缺少 iframe");
+        const embedded = iframe.match(/[?&]url=([^&]+)/i);
+        if (embedded) {
+            let directUrl = embedded[1];
+            try { directUrl = decodeURIComponent(directUrl); } catch (_) {}
+            directUrl = directUrl.replace(/\\\//g, "/");
+            if (/^https?:\/\//i.test(directUrl)) return player(directUrl, headers);
+        }
         const source = await requestText(absolute(host, iframe), headers);
         const encodedUrl = match(source, /"url"\s*:\s*"([^"]+)"/);
         const timestamp = match(source, /"t"\s*:\s*(\d+)/) || "0";
@@ -289,8 +307,12 @@ function createAnimeHuazi(options) {
         if (!row) throw new Error("AnimeHuazi 未找到详情");
         const from = [], plays = [];
         array(row.playSources).forEach((source) => {
-            const episodes = array(source.episodes).filter((x) => x && x.url).map((x) =>
-                safeName(x.name) + "$" + textValue(source.sourceCode) + "|" + x.url);
+            const episodes = array(source.episodes).map((x, index) => {
+                const token = "huazi:" + base64UrlEncode(JSON.stringify({
+                    vodId: row.vodId, sourceCode: source.sourceCode, ep: index + 1, url: x && x.url || "",
+                }));
+                return safeName(x && x.name) + "$" + token;
+            });
             if (!episodes.length) return;
             from.push(source.sourceName || source.sourceCode || "播放");
             plays.push(episodes.join("#"));
@@ -308,6 +330,23 @@ function createAnimeHuazi(options) {
         return {list: array(body.list).map(huaziCard)};
     }
     async function play(flag, id) {
+        if (id.startsWith("huazi:")) {
+            let token;
+            try { token = JSON.parse(utf8String(base64UrlBytes(id.slice(6)))); }
+            catch (_) { throw new Error("AnimeHuazi 播放 ID 无效，请重新打开详情"); }
+            const body = token.url ? {url: token.url, sourceCode: token.sourceCode} :
+                {vodId: Number(token.vodId), sourceCode: token.sourceCode, ep: Number(token.ep)};
+            const headersWithDevice = Object.assign({}, headers, {
+                "X-Device-Id": "tvbox-" + md5(textValue(token.vodId || token.url)).slice(0, 16),
+                "X-Platform": "web",
+                "X-Device-Brand": "Web",
+                "X-Device-Model": "TVBox",
+            });
+            const response = await requestJson(host + "/api/play/resolve", headersWithDevice, body);
+            if (!response.playUrl) throw new Error("AnimeHuazi 解析接口未返回 playUrl" +
+                (response.message ? "：" + response.message : ""));
+            return player(response.playUrl, Object.assign({}, headers, response.headers || {}));
+        }
         const at = id.indexOf("|");
         if (at <= 0 || at === id.length - 1) throw new Error("AnimeHuazi 播放 ID 缺少 sourceCode 或 url");
         const response = await requestJson(host + "/api/play/resolve", headers, {
@@ -489,7 +528,7 @@ function createXBPQ(kind, options) {
 }
 
 function createAnimeGHG(options) {
-    const host = trimHost(options.url || options.host || "https://bkbfdm.cenmo.fun");
+    const host = trimHost(options.url || options.host || "http://bkbfdm.cenmo.fun");
     const aesKey = utf8("ziISjqkXPsGUMRNGyWigxDGtJbfTdcGv");
     const aesIv = utf8("WonrnVkxeIxDcFbv");
     let channels = null, channelsAt = 0;
@@ -520,7 +559,7 @@ function createAnimeGHG(options) {
     async function channelData() {
         if (channels && Date.now() - channelsAt < 1800000) return channels;
         const value = await api("/pc/channel", {"top-level": "true"});
-        channels = array(value.data || value.list);
+        channels = array(Array.isArray(value) ? value : value.data || value.list);
         if (!channels.length) throw new Error("AnimeGHG 分类数据格式异常");
         channelsAt = Date.now();
         return channels;
@@ -606,7 +645,7 @@ function createAnimeGHG(options) {
             throw new Error("AnimeGHG 播放 ID 无效，请重新打开详情");
         }
         const data = await api("/pc/video/play", {id: token.id, play: token.play, part: token.part});
-        const rows = array(data.data || data.list);
+        const rows = array(Array.isArray(data) ? data : data.data || data.list);
         if (!rows.length) throw new Error("AnimeGHG 此剧集暂无可用线路");
         const urls = [];
         for (const row of rows) {
@@ -618,7 +657,9 @@ function createAnimeGHG(options) {
             for (const url of resolved) urls.push(safeName(row.res || "默认"), url);
         }
         if (!urls.length) throw new Error("AnimeGHG 上游未返回可播放的媒体地址");
-        return {parse: 0, jx: 0, url: urls.length > 2 ? urls : urls[1]};
+        const values = [];
+        for (let i = 0; i + 1 < urls.length; i += 2) values.push({n: urls[i], v: urls[i + 1]});
+        return {parse: 0, jx: 0, url: values[0].v, quality: values.length > 1 ? {values, position: 0} : undefined};
     }
     async function resolveWrapped(row, raw, parse) {
         if (!/^(?:new-)?[a-f0-9]{32}$/i.test(raw)) throw new Error("AnimeGHG 尚不支持此线路的播放解析规则");
@@ -760,7 +801,12 @@ async function requestText(url, headers, body) {
 }
 async function requestJson(url, headers, body) {
     const response = await request(url, headers, body);
-    const raw = textValue(response.content).trim();
+    if (response.content && typeof response.content === "object" && !(response.content instanceof ArrayBuffer)) {
+        return response.content;
+    }
+    const raw = response.content instanceof ArrayBuffer
+        ? utf8String(new Uint8Array(response.content)).trim()
+        : textValue(response.content).trim();
     try { return JSON.parse(raw); }
     catch (_) { throw new Error(url + " 返回的不是 JSON"); }
 }

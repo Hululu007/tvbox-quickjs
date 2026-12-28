@@ -350,7 +350,16 @@ function createWeb1905(options) {
             return {list: arrayOf(data.list).map(x => ({vod_id: x.contentid, vod_name: x.title, vod_pic: x.thumb, vod_remarks: x.score || ""})), page: pg};
         },
         detail: async id => {
-            const data = await compatJson(`${host}/api/content/?m=Vod&a=getVodSidebar&id=${encodeURIComponent(id)}&fomat=json`, {headers: headers()});
+            let data = await compatJson(`${host}/api/content/?m=Vod&a=getVodSidebar&id=${encodeURIComponent(id)}&fomat=json`, {headers: headers()});
+            if (!data || !data.title) {
+                const page = await html(`${host}/vod/play/${encodeURIComponent(id)}.shtml`, {headers: headers()});
+                data = {
+                    title: clean(pick(page, /<title>([^<]+)<\/title>/i)).replace(/[-—].*$/, ""),
+                    thumb: pick(page, /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i),
+                    description: pick(page, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)/i),
+                    info: {},
+                };
+            }
             const info = data.info || {};
             const episodes = arrayOf(info.series_data);
             const list = [[data.title || "播放", id]].concat(episodes.map(x => [x.title, x.contentid]));
@@ -375,7 +384,8 @@ function createWeb1905(options) {
             const sign = data.sign && data.sign[quality] && data.sign[quality].sign || "";
             const item = data.quality && data.quality[quality] || {};
             const path = data.path && data.path[quality] && data.path[quality].path || "";
-            return player(String(item.host || "") + sign + path);
+            const media = String(item.host || "") + sign + path;
+            return media ? player(media) : {parse: 1, jx: 0, url: `${host}/vod/play/${id}.shtml`, playUrl: "", header: headers()};
         },
     };
 }
@@ -440,11 +450,49 @@ function createXunlei8(options) {
 }
 
 async function createFyyy(options) {
-    const rule = options.rule && typeof options.rule === "object" ? options.rule : options;
-    if (!rule.url && !rule.host && !rule.siteUrl) {
-        rule.url = options.fyyyUrl || "https://fyyy.net";
-    }
-    return createXBPQ(rule);
+    const categoryTemplate = String(options.分类url || options.category || "");
+    const host = trimSlash(options.url || options.host || options.siteUrl ||
+        (categoryTemplate.match(/^https?:\/\/[^/]+/i) || [])[0] || options.fyyyUrl || "http://ntfeiyu.com");
+    const headers = webHeaders(host);
+    const tagAttr = (tag, name) => {
+        const match = tag.match(new RegExp("\\b" + name + "=[\"']([^\"']*)", "i"));
+        return match ? match[1] : "";
+    };
+    const cardRows = source => {
+        const result = [];
+        for (const match of String(source).matchAll(/<a\b(?=[^>]*\bclass=["'][^"']*\bmyui-vodlist__thumb\b)[^>]*>/gi)) {
+            const tag = match[0];
+            const href = tagAttr(tag, "href"), title = tagAttr(tag, "title");
+            const pic = (tag.match(/url\((?:["']?)([^)"']+)/i) || [])[1] || tagAttr(tag, "data-original");
+            if (href && title) result.push({vod_id: absolute(host, href), vod_name: clean(title), vod_pic: absolute(host, pic), vod_remarks: ""});
+        }
+        return result;
+    };
+    return {
+        home: () => ({class: [["1", "电影"], ["2", "电视剧"], ["3", "综艺"], ["4", "动漫"]]
+            .map(([type_id, type_name]) => ({type_id, type_name})), filters: {}, list: []}),
+        category: async (tid, pg) => {
+            const url = categoryTemplate
+                ? fill(categoryTemplate, Object.assign({}, {cateId: tid, catePg: pg, pg, page: pg, area: "", by: "", class: "", lang: "", year: ""}))
+                : `${host}/nt/${tid}/page/${pg}.html`;
+            return {list: cardRows(await html(url, {headers})), page: pg, pagecount: 2147483647};
+        },
+        detail: async id => {
+            const url = absolute(host, id), page = await html(url, {headers});
+            const episodes = [...String(page).matchAll(/<a\b(?=[^>]*href=["'][^"']*\/yu\/)[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
+                .map(x => clean(x[2]) + "$" + absolute(host, x[1])).filter(x => !x.startsWith("$"));
+            return {list: [{vod_id: url, vod_name: clean((page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1]),
+                vod_pic: "", vod_content: clean((page.match(/<div[^>]+class=["'][^"']*content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) || [])[1]),
+                vod_play_from: episodes.length ? "飞宇线路" : "", vod_play_url: episodes.join("#")}]};
+        },
+        search: async key => ({list: cardRows(await html(host + "/search.php?searchword=" + encodeURIComponent(key), {headers}))}),
+        play: async (_flag, id) => {
+            const page = await html(absolute(host, id), {headers});
+            const url = matchUrl(page);
+            if (!url) throw new Error("飞宇播放页未找到媒体地址");
+            return player(url, headers);
+        },
+    };
 }
 
 async function createXBPQ(options) {
@@ -606,7 +654,7 @@ function createPanHtml(config) {
             }
             return {list: cards(config.searchList || config.list, doc, config, host)};
         },
-        play: (_flag, id) => player(id, headers()),
+        play: (_flag, id) => playbackTarget(id, headers()),
     };
     return adapter;
     async function setup() {
@@ -678,7 +726,7 @@ function torrentPlay(_flag, id) {
             if (/^AA[\s\S]*ZZ$/i.test(decoded)) url = decoded.slice(2, -2);
         } catch (_) {}
     }
-    return Object.assign(player(url, {"User-Agent": UA}), {parse: /^(tvbox:|ed2k:|magnet:)/.test(url) ? 0 : 1});
+    return playbackTarget(url, {"User-Agent": UA});
 }
 
 function cards(selector, doc, config, host) {
@@ -958,6 +1006,14 @@ function metadata(source, label) {
 
 function player(url, headers) {
     return {parse: 0, jx: 0, url: String(url || ""), playUrl: "", header: headers || {}};
+}
+
+function playbackTarget(url, headers) {
+    const value = String(url || "");
+    if (/^(?:magnet|ed2k|thunder|cili):/i.test(value) || /\.(?:m3u8|mp4|mkv|flv|avi|mov|wmv|ts|mpd)(?:[?#]|$)/i.test(value)) {
+        return player(value, headers);
+    }
+    return {parse: 1, jx: 0, url: value, playUrl: "", header: headers || {}};
 }
 
 function webHeaders(host) {

@@ -67,8 +67,10 @@ function withEnv(name, options) {
 function page(value) { return Math.max(1, Number(value) || 1); }
 function trimSlash(value) { return String(value || "").replace(/\/+$/, ""); }
 function card(row, idKey = "vod_id") {
+    const id = row[idKey] ?? row.vod_id ?? row.vodId ?? row.id ?? row.sid ?? row.video_id ??
+        row.videoId ?? row.content_id ?? row.contentId ?? row.subject_id ?? row.subjectId ?? "";
     return {
-        vod_id: String(row[idKey] ?? row.vodId ?? row.id ?? row.sid ?? ""),
+        vod_id: String(id),
         vod_name: String(row.vod_name ?? row.vodName ?? row.name ?? row.title ?? ""),
         vod_pic: String(row.vod_pic ?? row.vodPic ?? row.pic ?? row.coverImg ?? row.poster_url ?? ""),
         vod_remarks: String(row.vod_remarks ?? row.remarks ?? row.remark ?? row.updateRemark ?? ""),
@@ -632,7 +634,8 @@ async function appYQK() {
             for(const q of qualities||[])if(String(q.canPlay)==="true"){const x=await post("/v2/api/vodInfo/playUrl",{epId:id,vodResolution:q.vodResolution});
                 if(x&&x.playUrl)urls.push(q.showName||"播放",x.playUrl);}
             if(!urls.length)throw new Error("AppYQK 播放接口未返回 URL");
-            return Object.assign(direct(urls[1],headers),{url:urls[1]});
+            const values=[];for(let i=0;i+1<urls.length;i+=2)values.push({n:urls[i],v:urls[i+1]});
+            return Object.assign(direct(values[0].v,headers),values.length>1?{quality:{values,position:0}}:{});
         },
     };
 }
@@ -709,10 +712,11 @@ async function jpys(options) {
             return {page:pg,list:(d.list||[]).map(v=>card(v,"vodId"))};},
         async play(flag,raw){const [id,nid]=raw.split("|"),x=await api(`/api/mw-movie/anonymous/v2/video/episode/url?clientType=1&id=${id}&nid=${nid}`,
             `clientType=1&id=${id}&nid=${nid}&key=cb808529bae6b6be45ecfab29a4889bc&t={t}`),rows=(x.data||{}).list||[];
-            const list=rows.flatMap(x=>[x.resolutionName||"播放",x.url]).filter((_,i,a)=>i%2===0||a[i]);
-            if(list.length<2)throw new Error("Jpys 播放接口未返回 URL");
-            const values=[];for(let i=0;i+1<list.length;i+=2)values.push({n:list[i],v:list[i+1]});
-            return Object.assign(direct(values[0].v),{url:{values}});},
+            const values=rows.map(x=>({n:x.resolutionName||"播放",v:x.url}))
+                .filter(x=>/^https?:\/\//i.test(x.v));
+            if(!values.length)throw new Error("Jpys 播放接口未返回 URL");
+            return {parse:0,jx:0,url:values[0].v,quality:{values,position:0},
+                header:{"User-Agent":UA,Referer:host+"/",Origin:host}};},
     };
 }
 function md5Bytes(value){const text=md5(value);return hexToBytes(text);}
@@ -877,7 +881,8 @@ async function yunDuo(options) {
         const p=protobufParse(r);const u=pbString(p,3);if(!u.startsWith("http"))throw new Error("YunDuo 解码接口未返回 URL");return u;}
     return {
         async home(){const x=await get("/index/home"),classes=[],list=[],seen=new Set();
-            for(const c of ((x.data||{}).categories||[])){classes.push({type_id:c.type_name,type_name:c.type_name});for(const v of c.videos||[])if(!seen.has(v.vod_id)){seen.add(v.vod_id);list.push(card(v));}}
+            for(const c of ((x.data||{}).categories||[])){classes.push({type_id:c.type_name,type_name:c.type_name});for(const v of c.videos||[]){
+                const item=card(v);if(item.vod_id&&!seen.has(item.vod_id)){seen.add(item.vod_id);list.push(item);}}}
             return {class:classes,list};},
         homeVod:async()=>{const x=(await get("/index/home")).data||{};return {list:((x.categories||[]).flatMap(c=>c.videos||[])).map(card)};},
         async category(tid,pg,extend){let u="/filter/vod?type_name="+encodeURIComponent(tid)+"&page="+pg+"&sort=hits";for(const [k,v]of Object.entries(extend||{}))if(v&&v!=="全部")u+="&"+encodeURIComponent(k)+"="+encodeURIComponent(v);
@@ -890,7 +895,7 @@ async function yunDuo(options) {
                 from.push(fs[i]);urls.push(us[i].split("#").map(v=>{const [name,url]=v.split("$");return name+"$token@"+url+"@"+fs[i];}).join("#"));}}
             return {list:[Object.assign(vod(d),{vod_id:id,vod_play_from:from.join("$$$"),vod_play_url:urls.join("$$$")})]};},
         async search(keyword){const x=await get("/search/index?wd="+encodeURIComponent(keyword)+"&pg=1"),lower=keyword.toLowerCase();
-            return {list:(x.data||[]).filter(v=>v.vod_id&&String(v.vod_name||"").toLowerCase().includes(lower)&&!/https?:|\.com/i.test(v.vod_name||"")).map(card)};},
+            return {list:(x.data||[]).map(card).filter(v=>v.vod_id&&v.vod_name.toLowerCase().includes(lower)&&!/https?:|\.com/i.test(v.vod_name))};},
         async play(flag,raw){if(raw.startsWith("token@")){const [,token,source]=raw.split("@");try{const url=await decodeUrl(token,source);
             return direct(url,{"User-Agent":ua,Referer:host});}catch(_){return {parse:1,jx:1,url:host+"/play/unknown?source="+encodeURIComponent(source),header:{"User-Agent":ua,Referer:host}};}}
             if(raw.startsWith("v2@")){const [,id,ep,si]=raw.split("@"),x=await get(`/vod/playback_v2?vod_id=${id}`),source=((x.data||{}).sources||[])[Number(si)||0];
@@ -944,7 +949,9 @@ function appGetQi(options,qiji) {
             homeVod:async()=>({list:list((await raw(prefix+"/init"+(qiji?(options.init||"V120").replace(/^init/,""):"V119"),{})).recommend_list)}),
             async category(tid,pg,extend){const body={type_id:tid,page:String(pg)};for(const k of ["class","lang","area","year","by"])if(extend[k])body[k==="by"?"sort":k]=extend[k];
                 const x=await raw(prefix+"/typeFilterVodList?page="+pg,body);return {page:pg,list:list(x.recommend_list)};},
-            async detail(id){const x=await raw(prefix+"/vodDetail",{vod_id:id}),v=x.vod||{},from=[],urls=[];
+            async detail(id){const x=await raw(prefix+"/vodDetail",{vod_id:id}),v=x.vod||{};
+                const from=[],urls=[];
+                if (!v || !v.vod_id) throw new Error("AppQi 上游未返回详情：" + id);
                 for(const source of x.vod_play_list||[]){from.push((source.player_info||{}).show);const eps=[];
                     for(const ep of source.urls||[]){let target;if(/^https?:/.test(ep.parse_api_url||""))target=ep.parse_api_url;
                         else target=`parse_api=${(source.player_info||{}).parse}&url=${base64Encode(aesCbcEncrypt(encodeUtf8(ep.url),key,iv))}&token=${ep.token||""}`;
@@ -1162,7 +1169,9 @@ async function gz360(options) {
             return {list:[Object.assign(vod(v),{vod_id:id,vod_pic:pic(v.vod_pic),vod_play_from:"瓜子视频",vod_play_url:eps.join("#")})]};},
         search:async keyword=>({list:((await request("/App/Index/findMoreVod",{keywords:keyword,order_val:"1"})).list||[]).map(x=>card(Object.assign({},x,{vod_pic:pic(x.vod_pic)})))}),
         async play(flag,raw){const params=parsePlayer(decodeUtf8(base64Decode(raw))),x=await request("/App/Resource/VurlDetail/showOne",Object.fromEntries(Object.entries(params).map(([k,v])=>[k==="vod_d_id"?"vod_id":k,v])));
-            if(!x.url)throw new Error("Gz360 播放接口未返回 URL");return {parse:0,jx:0,url:[quality,x.url],header:{"User-Agent":"Lavf/57.83.100",Referer:"http://WJiZxLXA2.com/"}};},
+            if(!x.url)throw new Error("Gz360 播放接口未返回 URL");
+            const values=[{n:quality||"播放",v:x.url}];
+            return {parse:0,jx:0,url:x.url,quality:{values,position:0},header:{"User-Agent":"Lavf/57.83.100",Referer:"http://WJiZxLXA2.com/"}};},
     };
 }
 
@@ -1210,17 +1219,19 @@ async function hxq(options) {
         const play=(x.playItem||{}),source=((play.sources||[])[0]||{}),scid=source.scid;let smid=digest;if(source.data){
             const data=JSON.parse(decodeUtf8(aesCbcDecryptEither(base64Decode(source.data),encodeUtf8("e2320a0c5c7320a9"),encodeUtf8("cf99167f1f087475"))));
             smid=((data||[])[0]||{}).smid||smid;}
-        return [scid,smid];}
-    async function localRpcSign(qs){if(!rpc)return "";try{const x=await postJson(rpc+"/sign",{qs,uid,said},headers);return x.result||x.data||"";}catch(_){return "";}}
+        return [scid,smid,source.page||play.srcUrl||""];}
+    async function localRpcSign(qs){if(!rpc)return "";try{const x=await postJson(rpc+"/sign",{qs,uid,said},headers);
+        const value=x.sign||x.result?.sign||x.result||x.data?.sign||x.data||"";return typeof value==="string"?value:"";}catch(_){return "";}}
     function fallbackSign(query){const map={};for(const part of query.split("&"))if(part){const [k,v]=part.split("=");if(k!=="sign")map[k]=decodeURIComponent(v||"");}
         const keys=Object.keys(map).sort().reverse();return md5(keys.map(k=>"&"+k+"="+map[k]).join("")+"&2E159Q/Z8979WckQ");}
-    async function resolved(pid){const [scid]=await episodeSecret(pid);if(!scid)return [];
+    async function resolved(pid){const [scid,smid,webUrl]=await episodeSecret(pid);if(!scid)return webUrl?[webUrl]:[];
         for(const pidAttempt of [pid,...channel.filter(x=>x!==pid)]){const stamp=Math.floor(Date.now()/1000),values={t:String(stamp),dt:"android",version:"6.9",uuid:randomString(32),pid:pidAttempt,scid,re:"1",sq:options.sq||"10",udid:digest};
             const qs=["t","dt","version","uuid","udid","pid","scid","re","sq"].map(k=>k+"="+values[k]).join("&"),sign=(await localRpcSign(qs))||fallbackSign(qs);
             const q=`t=${stamp}&dt=android&version=6.9&uuid=${values.uuid}&pid=${encodeURIComponent(pidAttempt)}&scid=${encodeURIComponent(scid)}&re=1&sq=${encodeURIComponent(options.sq||"10")}&sign=${encodeURIComponent(sign)}`;
             const result=await api("/api/series/rslvV4?"+q,true,false);const urls=[];
-            for(const row of result.datas||[]){let data=String(row.data||""),plain="";
-                try{const extra=digest,hash=md5(extra+"34F9Q53w/HJW8E6Q");if(rpc)plain=String((await postJson(rpc+"/dec",{data,extra,smid:extra,uid},headers)).result||"");
+            for(const row of result.datas||[]){let data=String(row.data||""),plain="",extra=smid||digest;
+                try{const hash=md5(extra+"34F9Q53w/HJW8E6Q");if(rpc){const out=await postJson(rpc+"/dec",{data,extra,smid:extra,uid},headers),
+                    value=out.result?.plain||out.result?.data||out.result||out.data?.plain||out.data||out.plain||"";plain=typeof value==="string"?value:"";}
                     if(!plain)plain=decodeUtf8(aesCbcDecryptEither(base64Decode(data),encodeUtf8(hash.slice(0,16)),encodeUtf8(hash.slice(16,32))));
                     const obj=JSON.parse(plain),url=obj.playUrl||obj.url||obj.page||obj.m3u8; if(url)urls.push(url);
                 }catch(_){const m=data.match(/https?:\/\/[^\s"']+/);if(m)urls.push(m[0]);}}
@@ -1246,6 +1257,10 @@ async function hxq(options) {
         async play(flag,raw){if(/^https?:/.test(raw))return direct(raw,{"User-Agent":"tdc.8350"});
             let pid=raw,index=0;if(raw.includes("~~")){index=Number(raw.slice(raw.lastIndexOf("~~")+2))||0;pid=raw.slice(0,raw.lastIndexOf("~~"));}
             const urls=await resolved(pid);if(!urls.length)throw new Error("Hxq 未能获取播放地址（服务器签名/RPC 解密可能需要 ext.rpc）");
-            return Object.assign(direct(urls[Math.min(index,urls.length-1)],{"User-Agent":"tdc.8350"}),urls.length>1?{url:urls}:{});},
+            const values=urls.map((url,i)=>({n:"线路"+(i+1),v:url}));
+            const position=Math.min(index,values.length-1);
+            const target=values[position].v;
+            if(!/\.(?:m3u8|mp4|flv|mkv|mpd|ts)(?:[?#]|$)/i.test(target)) return {parse:1,jx:0,url:target,header:{"User-Agent":UA,Referer:host}};
+            return Object.assign(direct(target,{"User-Agent":"tdc.8350"}),values.length>1?{quality:{values,position}}:{});},
     };
 }

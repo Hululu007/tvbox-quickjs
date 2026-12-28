@@ -271,7 +271,12 @@ function createWeiguan() {
         const urls = array(rows).flatMap((x) => [x.name || "播放", x.url || ""]).filter(Boolean);
         const values = [];
         for (let i = 0; i + 1 < urls.length; i += 2) if (urls[i + 1]) values.push({n: urls[i], v: urls[i + 1]});
-        return {parse: 0, url: values.length ? {values} : "", header: {"User-Agent": "okhttp/5.1.0"}};
+        return {
+            parse: 0,
+            url: values[0]?.v || "",
+            quality: values.length > 1 ? {values, position: 0} : undefined,
+            header: {"User-Agent": "okhttp/5.1.0"},
+        };
     }
     async function search(keyword) {
         const data = await post("/drama/home/search", {audience: "", order: "", page: 1, pageSize: 30, searchWord: keyword, subject: ""});

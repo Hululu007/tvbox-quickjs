@@ -76,9 +76,43 @@ export default function createSpider() {
 
     async function home() {
         ensure();
-        if (child) return child.home();
+        if (child) {
+            const value = await child.home();
+            if (isPersonalAdapter()) {
+                const provider = adapterProvider(adapter);
+                const input = {
+                    type_id: "input:" + provider,
+                    type_name: "粘贴" + providerLabel(provider) + "分享链接",
+                };
+                value.class = [input, ...(value.class || []).filter((row) => row.type_id !== input.type_id)];
+                value.list = [{
+                    vod_id: input.type_id,
+                    vod_name: input.type_name,
+                    vod_remarks: "仅在输入链接后解析，不自动访问个人网盘",
+                    vod_tag: "folder",
+                    style: {type: "input"},
+                }];
+            }
+            return value;
+        }
         if (WEB_CLASSES[adapter]) {
             return {class: WEB_CLASSES[adapter].map(([type_id, type_name]) => ({type_id, type_name})), list: []};
+        }
+        if (isPersonalAdapter()) {
+            const provider = adapterProvider(adapter);
+            return {
+                class: [
+                    {type_id: "input:" + provider, type_name: "粘贴" + providerLabel(provider) + "分享链接"},
+                    {type_id: ownRoot(adapter), type_name: "我的" + providerLabel(adapter)},
+                ],
+                list: [{
+                    vod_id: "input:" + provider,
+                    vod_name: "粘贴" + providerLabel(provider) + "分享链接",
+                    vod_remarks: "仅在输入链接后解析，不自动访问个人网盘",
+                    vod_tag: "folder",
+                    style: {type: "input"},
+                }],
+            };
         }
         if (isSearchAdapter()) {
             return {class: [{type_id: "search", type_name: adapter + " 搜索"}], list: []};
@@ -96,6 +130,7 @@ export default function createSpider() {
     }
 
     async function homeVod() {
+        if (isPersonalAdapter()) return {list: []};
         if (child) return child.homeVod();
         if (adapter === "AiPan") return aipHome();
         if (isWebAdapter()) return category(firstClass(adapter), 1, {}, {});
@@ -104,9 +139,13 @@ export default function createSpider() {
 
     async function category(tid, pg, filter, extend) {
         ensure();
-        if (child) return child.category(tid, pg, filter, extend);
         const page = pageNumber(pg);
         const extra = Object.assign({}, filter || {}, extend || {});
+        if (String(tid || "").startsWith("input:")) {
+            const value = firstValue(extra.kw, extra.keyword, extra.url, extra.search);
+            return value ? detail(value) : {list: [], page, pagecount: 1, folder: true};
+        }
+        if (child) return child.category(tid, pg, filter, extend);
         if (adapter === "MiPan" || adapter === "PanSou" || adapter === "Jike") return categorySearchCache(tid, page);
         if (adapter === "AiPan") return aipList(tid, page);
         if (adapter === "Yidong4K") return yidongList(tid, page);
@@ -157,6 +196,7 @@ export default function createSpider() {
         ensure();
         const value = firstId(id);
         if (!value) return {list: []};
+        if (value.startsWith("input:")) return inputDetail(value);
         if (child) return child.detail(value);
         if (adapter === "AiPan") return aipDetail(value);
         if (adapter === "Yidong4K") return yidongDetail(value);
@@ -199,6 +239,9 @@ export default function createSpider() {
             if (String(flag).includes("嗅探") || String(flag).includes("解析")) {
                 return {parse: String(flag).includes("解析") ? 2 : 1, jx: 0, url: value, header: {}};
             }
+            if (isHttp(value) && !/\.(?:m3u8|mp4|mkv|flv|avi|mov|wmv|ts|mpd)(?:[?#]|$)/i.test(value)) {
+                return {parse: 1, jx: 0, url: value, header: {}};
+            }
             return {parse: 0, jx: 0, url: value, header: {}};
         }
         throw new Error(adapter + ": 该播放标识无法识别");
@@ -210,6 +253,22 @@ export default function createSpider() {
         if (adapter === "PanUC") return {factory: createQuarkSpider, key: "uc"};
         if (adapter === "PanBaidu") return {factory: createBaiduSpider, key: "baidu"};
         return null;
+    }
+
+    function isPersonalAdapter() {
+        return ["PanAli", "PanQuark", "PanUC", "PanBaidu", "PanXunlei", "PanGuangya", "PanTianyi", "Pan123"].includes(adapter);
+    }
+
+    function inputDetail(id) {
+        const provider = adapterProvider(adapter) || String(id).slice(6);
+        return {list: [{
+            vod_id: id,
+            vod_name: "粘贴" + providerLabel(provider) + "分享链接",
+            vod_tag: "folder",
+            style: {type: "input"},
+            vod_play_from: "",
+            vod_play_url: "",
+        }]};
     }
 
     async function delegatedDetail(provider, value) {

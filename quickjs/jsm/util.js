@@ -526,7 +526,16 @@ function createWeb1905() {
         },
         async detail(id) {
             const value = firstId(id);
-            const data = await compatJson(`${host}/api/content/?m=Vod&a=getVodSidebar&id=${encodeURIComponent(value)}&fomat=json`, {headers});
+            let data = await compatJson(`${host}/api/content/?m=Vod&a=getVodSidebar&id=${encodeURIComponent(value)}&fomat=json`, {headers});
+            if (!data || !data.title) {
+                const source = await fetchText(`${host}/vod/play/${encodeURIComponent(value)}.shtml`, headers);
+                data = {
+                    title: clean((source.match(/<title>([^<]+)/i) || [])[1]).replace(/[-—].*$/, ""),
+                    thumb: (source.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i) || [])[1] || "",
+                    description: (source.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)/i) || [])[1] || "",
+                    info: {},
+                };
+            }
             const episodes = [{title: data.title, contentid: value}, ...array(data && data.info && data.info.series_data)];
             return {list: [{vod_id: value, vod_name: String(data.title || ""), vod_pic: String(data.thumb || ""), vod_content: String(data.description || ""), vod_actor: String(data.starring || ""), vod_director: String(data.direct || ""), vod_play_from: "1905", vod_play_url: episodes.map(row => String(row.title || "播放") + "$" + String(row.contentid || "")).join("#")}]};
         },
@@ -547,9 +556,9 @@ function createWeb1905() {
             const text = await fetchText(url, headers);
             const data = JSON.parse(text.replace(/^[^(]*\(/, "").replace(/\)\s*$/, "")).data || {};
             const kind = ["uhd", "hd", "sd"].find(name => data.sign && data.sign[name]);
-            if (!kind) throw new Error("1905 播放地址为空");
-            const play = String(data.quality?.[kind]?.host || "") + String(data.sign[kind].sign || "") + String(data.path?.[kind]?.path || "");
-            return {parse: 0, url: play, header: headers};
+            const play = kind ? String(data.quality?.[kind]?.host || "") + String(data.sign[kind].sign || "") + String(data.path?.[kind]?.path || "") : "";
+            return play ? {parse: 0, url: play, header: headers} :
+                {parse: 1, jx: 0, url: page, header: headers, playUrl: ""};
         },
     };
 }
@@ -565,9 +574,16 @@ function createPush(options, site) {
             adapter = createNetdiskSearch(site || {});
             await adapter.init({...parseExt(ext), key: "push-agent", adapter: "push-agent"});
         },
-        home() { return {class: [{type_id: "push", type_name: "推送"}], list: []}; },
+        home() { return {class: [{type_id: "push", type_name: "推送"}], list: [{
+            vod_id: "input:push", vod_name: "粘贴分享链接或直链", vod_tag: "folder",
+            style: {type: "input"}, vod_play_from: "", vod_play_url: "",
+        }]}; },
         homeVod() { return {list: []}; },
-        category() { return {list: []}; },
+        category(_tid, _pg, _filter, extend) {
+            const extra = extend || {};
+            const value = String(extra.kw || extra.keyword || extra.url || "").trim();
+            return value ? this.detail(value) : {list: []};
+        },
         async search(key) { return adapter.search(key, false, 1); },
         async detail(id) { return adapter.detail(id); },
         async play(flag, id, vipFlags) {
@@ -591,7 +607,7 @@ function createAccountUtility(kind, options) {
         home() {
             return {class: [{type_id: "accounts", type_name: "云盘账号"}], list: providers.map(provider => {
                 const value = readAccount(provider);
-                return {vod_id: "account:" + provider, vod_name: provider.toUpperCase() + (value ? "（已设置）" : "（未登录）"), vod_pic: "", vod_remarks: value ? "已保存本机凭据" : "请在 ext 或宿主账号设置", style: {type: "list"}};
+                return {vod_id: "account:" + provider, vod_name: provider.toUpperCase() + (value ? "（已设置）" : "（未登录）"), vod_pic: "", vod_remarks: value ? "已保存本机凭据" : "请在 ext 或宿主账号设置", vod_tag: "folder", style: {type: "list"}};
             })};
         },
         homeVod() { return {list: []}; },
