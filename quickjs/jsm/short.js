@@ -2,8 +2,6 @@ import {compatHttp, compatJson} from "../lib/runtime.js";
 
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const factories = {
-    qimao: createQimao,
-    shortqimao: createQimao,
     hema: createHema,
     shorthema: createHema,
     weiguan: createWeiguan,
@@ -12,10 +10,6 @@ const factories = {
     shorthaokan: createHaokan,
     xingya: createXingya,
     shortxingya: createXingya,
-    ygp: createYgp,
-    feiyu: createFeiyu,
-    gz360: createGz360,
-    guazi: createGz360,
 };
 
 export default function createSpider(site) {
@@ -54,83 +48,6 @@ export default function createSpider(site) {
         return adapter;
     }
     return {init, home, homeVod, category, detail, search, play};
-}
-
-function createQimao() {
-    let store = "https://api-store.qmplaylet.com";
-    let reader = "https://api-read.qmplaylet.com";
-    async function init(options) {
-        store = cleanUrl(options.store || options.api || store);
-        reader = cleanUrl(options.reader || options.readApi || reader);
-        try {
-            const data = await json("https://neptune.qmplaylet.com/playlet-domain-android.json", {
-                headers: {"User-Agent": "okhttp/4.10.0"},
-            });
-            store = cleanUrl(data && data.data && data.data.bc || store);
-            reader = cleanUrl(data && data.data && data.data.ks || reader);
-        } catch (_) { }
-    }
-    async function request(base, path, params) {
-        const detail = {
-            static_score: "0.8",
-            uuid: "00000000-6f7c-e347-0000-000000000000",
-            "device-id": "202504012213236fa2ed536aed584e0cc8a6a09fe2f2d4016cdc5bc74f2d5f",
-            mac: "", sourceuid: "9494817a02a93435", "refresh-type": "0", model: "M2012K10C",
-            "wlb-imei": "", AUTHORIZATION: "6bcc46919d10d06a", brand: "Redmi", oaid: "",
-            "oaid-no-cache": "", "sys-ver": "11", "trusted-id": "", "phone-level": "H",
-            imei: "", "wlb-uid": "6bcc46919d10d06a", "session-id": String(Date.now()),
-        };
-        const qmp = obfuscateB64(base64(utf8(JSON.stringify(detail))));
-        const signed = Object.assign({}, params);
-        signed.sign = md5(Object.keys(signed).sort().map((k) => k + "=" + (signed[k] == null ? "" : signed[k])).join("") + "d3dGiJc651gSQ8w1");
-        const headers = {
-            authorization: "", reg: "", "is-white": "", "user-agent": "webviewversion/0",
-            "net-env": "1", channel: "va-vivo_lf", platform: "android",
-            "application-id": "com.duoduo.read", "app-version": "10001",
-            "qm-params": qmp, "no-permiss": "3",
-            sign: md5(`AUTHORIZATION=app-version=10001application-id=com.duoduo.readchannel=va-vivo_lfis-white=net-env=1platform=androidqm-params=${qmp}reg=d3dGiJc651gSQ8w1`),
-        };
-        const body = form(signed);
-        return json(base + path, {method: "POST", data: body, headers});
-    }
-    function cards(rows) {
-        return array(rows).filter((x) => x && (x.playlet_id || x.id)).map((x) => ({
-            vod_id: String(x.playlet_id || x.id),
-            vod_name: stripTags(x.title || ""),
-            vod_pic: firstValue(x.image_link, x.image, x.cover, x.vertical_cover, x.playlet_cover),
-            vod_remarks: String(firstValue(x.total_episode_num, x.total_num, x.sub_title)),
-        }));
-    }
-    async function home() {
-        const result = await request(store, "/api/v1/playlet/index", {tag_id: "0", playlet_privacy: "1", operation: "1"});
-        const tags = array(result && result.data && result.data.tag_items);
-        return {class: tags.map((x) => ({type_id: String(x.tag_id || ""), type_name: x.tag_name || ""})).filter((x) => x.type_id), list: []};
-    }
-    async function category(tid, pg) {
-        const result = await request(store, "/api/v1/playlet/index", {
-            tag_id: tid, next_id: pg > 1 ? String(pg) : "1", playlet_privacy: tid === "0" ? "0" : "1",
-        });
-        const list = cards(result && result.data && result.data.list);
-        return {page: pg, pagecount: list.length ? pg + 1 : pg, limit: 20, list};
-    }
-    async function detail(raw) {
-        const id = arrayFirst(raw);
-        const result = await request(reader, "/player/api/v1/playlet/info", {playlet_id: id});
-        const data = result && result.data || {};
-        const episodes = array(data.play_list).map((x, i) => `${x.sort || i + 1}$${x.video_url || ""}`).filter((x) => !x.endsWith("$"));
-        return {list: [makeVod(id, data.title || id, firstValue(data.image_link, data.image, data.cover), data.intro, "七猫", episodes)]};
-    }
-    async function search(keyword) {
-        if (!keyword) return {list: []};
-        const result = await request(store, "/api/v1/playlet/search", {
-            extend: "", page: "1", wd: keyword, read_preference: "0", "0": "6bcc46919d10d06a" + Date.now(),
-        });
-        return {page: 1, pagecount: 1, limit: 20, list: cards(result && result.data && result.data.list)};
-    }
-    async function play(flag, id) {
-        return player(id, {"User-Agent": "webviewversion/0", Referer: "Dalvik/2.1.0 (Linux; U; Android 11; M2012K10C Build/RP1A.200720.011)"});
-    }
-    return {init, home, homeVod: home, category, detail, search, play};
 }
 
 function createHema() {
@@ -385,334 +302,6 @@ function createXingya() {
     return {home, homeVod, category, detail, search, play};
 }
 
-function createYgp() {
-    const base = "https://www.6huo.com/";
-    const headers = {"User-Agent": UA, Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "zh-CN,zh;q=0.9"};
-    const filters = {
-        "1": [["喜剧","喜剧"],["爱情","爱情"],["动作","动作"],["科幻","科幻"],["剧情","剧情"],["悬疑","悬疑"],["恐怖","恐怖"]],
-        "0": [["大陆","大陆"],["香港","香港"],["台湾","台湾"],["美国","美国"],["日本","日本"],["韩国","韩国"],["英国","英国"]],
-    };
-    async function html(url) {
-        const response = await compatHttp(url, {headers});
-        assertHttp(response, "YGP");
-        return String(response.content || "");
-    }
-    function pageCards(markup) {
-        const rows = [];
-        const block = markup.match(/div\.inner-2col-main[\s\S]*?<\/div>/i);
-        const source = block ? block[0] : markup;
-        for (const match of source.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-            const inner = match[2];
-            const title = attr(inner, "title") || text(inner);
-            if (!title || !/<img\b/i.test(inner)) continue;
-            const src = attr(inner, "src");
-            rows.push({vod_id: normalizeHref(match[1], base), vod_name: title, vod_pic: pic(src), vod_remarks: stripTags(inner).replace(title, "").trim()});
-        }
-        return rows;
-    }
-    async function home() {
-        return {class: [{type_id: "movlist/", type_name: "预告片世界"}], filters: {"movlist/": [
-            {key: "0", name: "地区", value: [{n: "全部", v: ""}, ...filters["0"].map(([n,v]) => ({n,v}))]},
-            {key: "1", name: "类型", value: [{n: "全部", v: ""}, ...filters["1"].map(([n,v]) => ({n,v}))]},
-            {key: "2", name: "年份", value: [{n: "全部", v: ""}, ...yearValues(2027, 1980)]},
-            {key: "3", name: "排序", value: [{n: "最近更新",v:""},{n:"热门",v:"hot"},{n:"上映时间",v:"pubtime"}]},
-        ]}, list: pageCards(await html(base))};
-    }
-    async function category(tid, pg, extend) {
-        const values = ["", "", "", "", String(pg)];
-        for (const key of Object.keys(extend || {})) { const at = Number(key); if (at >= 0 && at < 5) values[at] = encodeURIComponent(extend[key] || ""); }
-        const url = base + tid + values.join("_");
-        const markup = await html(url);
-        const list = markup.includes("没有找到您想要的结果哦") ? [] : pageCards(markup);
-        const pages = arrayFromMatches(markup, /class=["'][^"']*current[^"']*["'][^>]*>(\d+)<|class=["']page-nav["'][\s\S]*?<\/p>/gi).map(Number).filter(Boolean);
-        return {page: pg, pagecount: pages.length ? Math.max(pg, ...pages) : pg, limit: 30, total: pages.length ? Math.max(pg, ...pages) * 30 : list.length, list};
-    }
-    async function detail(raw) {
-        const id = arrayFirst(raw), url = normalizeHref(id, base), markup = await html(url);
-        const root = queryBlock(markup, "div.inner-wrapper");
-        const image = queryAttr(markup, /div\.movie-title-mpic\s*>\s*a\s*>\s*img/i, "src");
-        const name = queryText(markup, "h1.movie-name");
-        const summary = queryText(markup, "div.movie-title-detail p");
-        const playFrom = [], playUrl = [];
-        for (const item of allBlocks(markup, "div", "tlist")) {
-            playFrom.push(stripTags((item.match(/<th[^>]*>([\s\S]*?)<\/th>/i) || [,""])[1]));
-            const links = [];
-            for (const link of item.matchAll(/<a\b[^>]*class=["'][^"']*tlist-bbs-tdtitle[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi))
-                links.push(text(link[2]) + "$" + normalizeHref(link[1], base));
-            if (links.length) playUrl.push(links.join("#"));
-        }
-        return {list: [{
-            vod_id: id, vod_name: name, vod_pic: pic(image),
-            type_name: extractAll(summary, /(?:类型|movie type)[：: ]([^主演导演上映剧情]+)[ /]?/g).join("/"),
-            vod_year: capture(summary, /上映：?(\d{4})/), vod_area: capture(summary, /地区：?([^主演导演上映剧情]+)/),
-            vod_actor: capture(summary, /主演：([\s\S]+?)(?:剧情|$)/), vod_director: capture(summary, /导演：(.+?)主演/),
-            vod_content: capture(summary, /剧情：([\s\S]+?)(?:\(详细\)|$)/),
-            vod_play_from: playFrom.join("$$$") || "暂无预告", vod_play_url: playUrl.join("$$$") || "暂无预告$" + url,
-        }]};
-    }
-    async function play(flag, id) { return {parse: 1, url: normalizeHref(id, base)}; }
-    async function search(keyword) { return {list: pageCards(await html(base + "?keyword=" + encodeURIComponent(keyword) + "&view=search"))}; }
-    function pic(src) { return src ? normalizeHref(src, base) + "@Headers=" + JSON.stringify(headers) : ""; }
-    return {home, homeVod: home, category, detail, search, play};
-}
-
-function createFeiyu() {
-    const base = "https://4kyszx.top";
-    let secret = "";
-    async function init() {
-        secret = bytesToHex(hmacSha256(utf8("cms_device_salt_v1_2024cms_app_sign_key_v1_2024_secure"), utf8("f45a775875e2e004adbcea78e3312218")));
-    }
-    async function request(path, params, sortRaw) {
-        const stamp = String(Math.floor(Date.now() / 1000)), nonce = base64(utf8(randomText(16)));
-        const entries = Object.entries(params || {});
-        const signedQuery = entries.map(([k,v]) => k + "=" + (sortRaw ? v : encodeURIComponent(String(v)))).join("&");
-        const message = ["GET", path, signedQuery, stamp, nonce, "2.6.8+1"].join("\n");
-        const headers = {
-            "x-signature": bytesToHex(hmacSha256(utf8(secret), utf8(message))), "user-agent": "Dart/3.10 (dart:io)",
-            "x-nonce": nonce, accept: "application/json", "x-timestamp": stamp, host: "4kyszx.top",
-            "content-type": "application/json", "x-app-version": "2.6.8+1", "x-platform": "android", "x-device-id": "f45a775875e2e004adbcea78e3312218",
-        };
-        const actual = entries.map(([k,v]) => k + "=" + encodeURIComponent(String(v))).join("&");
-        return json(base + path + (actual ? "?" + actual : ""), {headers});
-    }
-    function responseList(data) { return Array.isArray(data) ? data : array(data && data.list); }
-    function card(x) { return {vod_id: String(x.id), vod_name: x.name || x.title || "", vod_pic: x.pic || x.cover || "", vod_remarks: x.remarks || x.subTitle || x.subtitle || ""}; }
-    async function home() {
-        const result = await request("/api/app/categories");
-        return {class: responseList(result.data).map((x) => ({type_id: String(x.id), type_name: x.name || ""})), filters: {}, list: []};
-    }
-    async function homeVod() {
-        const result = await request("/api/app/ranking/list", {category: "1"});
-        return {list: responseList(result.data).map(card)};
-    }
-    async function category(tid, pg, extend) {
-        const params = {page: String(pg), page_size: "20"};
-        for (const key of ["class","year","area","lang"]) if (extend[key]) params[key] = extend[key];
-        const result = await request(`/api/app/categories/${tid}/videos`, params, true);
-        const list = responseList(result.data).map(card);
-        return {page: pg, pagecount: list.length < 20 ? pg : pg + 1, limit: 20, list};
-    }
-    async function detail(raw) {
-        const id = arrayFirst(raw), result = await request("/api/app/videos/" + encodeURIComponent(id));
-        const data = result.data || {};
-        const groups = array(data.playGroups).sort((a,b) => qualityRank(b) - qualityRank(a));
-        const from = [], urls = [];
-        for (const group of groups) {
-            from.push(group.name || group.code || "播放");
-            urls.push(array(group.playUrls).map((x) => `${x.name || "播放"}$${group.parseApi || ""}||${x.url || ""}`).join("#"));
-        }
-        return {list: [Object.assign(card(data), {
-            type_name: data.categoryName || "", vod_year: data.year || "", vod_area: data.area || "",
-            vod_actor: data.actor || "", vod_director: data.director || "", vod_content: data.content || "",
-            vod_play_from: from.join("$$$"), vod_play_url: urls.join("$$$"),
-        })]};
-    }
-    function qualityRank(x) {
-        const text = String(x.name || x.code || "").toLowerCase();
-        return text.includes("4k") ? 100 : /蓝光|藍光|2k/.test(text) ? 90 : /高清|hd/.test(text) ? 80 : /m3u8|采集|採集|资源|資源|zy/.test(text) ? 10 : 50;
-    }
-    async function play(flag, id) {
-        const at = id.indexOf("||"), parser = at >= 0 ? id.slice(0, at) : "", target = at >= 0 ? id.slice(at + 2) : id;
-        if (!parser) return {parse: 0, jx: 0, url: target};
-        if (/json|api/i.test(parser)) {
-            try {
-                const data = await json(parser + target, {headers: {"User-Agent": UA}});
-                if (data && data.url) return {parse: 0, jx: 0, url: data.url};
-            } catch (_) { }
-        }
-        return {parse: 1, jx: 1, url: parser + target};
-    }
-    async function search(keyword) {
-        const result = await request("/api/app/videos/search", {keyword, page: "1", page_size: "20"}, true);
-        return {list: responseList(result.data).map(card)};
-    }
-    return {init, home, homeVod, category, detail, search, play};
-}
-
-function createGz360() {
-    const fixedKey = "aaaabbbbccccdddd";
-    const fixedIv = "1111222233334444";
-    const publicKey = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCWJafJAdhTPWMrNpbmlk672o06smRwxe1LoHjy2XbLRaKIXfQJWgJTBhLH4qUIPMmpnIKQYqjMLTrJhwG5Bwsd3/15YHdL7eWad7lpomF5doOQmmexK2+gSBHmCOhXeumhrOD63vx8ERepxR6UCxTi5b5fZmqMdbLk45IW39mn6wIDAQAB";
-    const privateKey = "MIICXQIBAAKBgQCM+iJdCeYFydG3DiFG0Ajr6IS0NENW1Bb2MSwrUdvLiI7nXHG+zZZuyqewVUPUPQRdEvhSMCyTKjjX9QajRJ1Uv+xVnsOmxEQQIhAIUa1dsXsN30nLGA+VuNHF7J1SE+Vh/46duR/0Q+Iq+3esSYlb3/PdN4wgK5ab+jKeR0JA2wIDAQABAoGAbst/CkPnRZFRgl5WhMKm4FDDSqTwb2MMELygjAMvjIxsUyRyOJR2r+gRViIMxtaVgViRVHaL8bTzK7ZkWxhn1LEM7RpWB1zjKFvXxE+dzxPrYY/Qw7dobzAAMyQhZ2+7PTO/plUYOxNgZPUzsvcoI44M3HRy1yFxGbF9z9LiMDECQQDTs5eXJnjEN1JmqbBotFw0III0/se/r0oDv4AvJdbxl64t64dZI2tS3BO7NL3OAOzf+WL14Pf2uADFDZz9kzHPAkEAqnn7TBlZXc6L70TnCaggMAN9C+2Iuik2Q2dePfTBI9IyJiC54k4G66iT+kQ5F6T4MGWf6jb7xUuUTk6AHck/NQJBALk+5oAh7v0rt5QUGkSUxjXq2GUNKLbn6Ok8sisPfnVrF8Qg3A+4+ZnI8A8ZSJkxoBUgwWKMWA5w1mOX1O7i1WsCQHV0qgHajUomnx9x18U9gz/Rh3yKYmPxNSPnunTxh4kIr+i5L5mOrRH9CkeqbbOuxBmES1PyIjHjSwFQ8NCU8ekCQQCwb4PirUbcqeHbjN0Nv6vm5pqsgJ29GhA9qiy2l+1Wb637STe9L2mEt7ImUd9FGy7k3Nnsn5eou/t2SV3OkGaU";
-    const configUrls = [
-        "https://raw.githubusercontent.com/tdopops/jiafeimao/main/0103/jfm-ios-prod.json",
-        "https://raw.githubusercontent.com/tdopops/jiafeimao/main/0105/jfm-ios-prod.json",
-    ];
-    let hosts = ["https://api.xqe4cxu.com", "https://api.syq8gvw.com", "https://api.zjypp7x.com"];
-    let host = hosts[0], token = "", tokenId = "", deviceId = "";
-    const requestHeaders = {
-        "Version": "2026033001", "api-ver": "3.0.6.3", "packagename": "com.jfm202203",
-        "code": "GZ0520", "ver": "3.0.6.3", "lang": "zh_cn", "Accept-Encoding": "identity",
-        "User-Agent": "Phenomara/1 CFNetwork/3896.200.61 Darwin/27.2.0",
-        "Accept": "application/json, text/plain, */*", "Content-Type": "application/json",
-    };
-    const classes = [["1", "电影"], ["2", "电视剧"], ["3", "综艺"], ["4", "动漫"]];
-    const filters = {
-        "1": [filter("area", "地区", [["全部", "0"], ["大陆", "1"], ["香港", "2"], ["台湾", "3"], ["美国", "4"], ["韩国", "5"], ["日本", "6"], ["泰国", "7"], ["其它", "8"]]), filter("year", "年份", [["全部", "0"], ...yearValues(2026, 2008)])],
-        "2": [filter("area", "地区", [["全部", "0"], ["大陆", "1"], ["香港", "2"], ["台湾", "3"], ["美国", "4"], ["韩国", "5"], ["日本", "6"], ["泰国", "7"], ["其它", "8"]]), filter("year", "年份", [["全部", "0"], ...yearValues(2026, 2008)])],
-        "3": [filter("year", "年份", [["全部", "0"], ...yearValues(2026, 2008)])],
-        "4": [filter("area", "地区", [["全部", "0"], ["大陆", "1"], ["日本", "2"], ["欧美", "3"], ["其它", "4"]]), filter("year", "年份", [["全部", "0"], ...yearValues(2026, 2008)])],
-    };
-    async function discoverHosts(options) {
-        if (options.api || options.siteUrl) {
-            host = String(options.api || options.siteUrl).replace(/\/+$/, "");
-            hosts = [host, ...hosts];
-        }
-        if (options.domain || options.domains) {
-            hosts = String(options.domain || options.domains).split("|").map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean);
-            host = hosts[0] || host;
-        }
-        for (const url of configUrls) {
-            try {
-                const outer = parseResponseJson(await compatHttp(url, {headers: {"User-Agent": "AppleCoreMedia/1.0.0.24A5390f (iPhone; U; CPU OS 27_0 like Mac OS X; zh_cn)"}}), "瓜子配置");
-                const encrypted = outer && outer.data && outer.data.response_key;
-                if (!encrypted) continue;
-                const decoded = JSON.parse(utf8ToString(aesCbcDecrypt(hexBytes(encrypted), utf8("m4nQCskrndxTCULX"), utf8("92ilxgNlcweTTfvG"))));
-                if (Array.isArray(decoded.list)) hosts = dedupe(decoded.list.map((x) => String(x).replace(/\/+$/, "")).filter((x) => /^https?:\/\//.test(x)).concat(hosts));
-            } catch (e) {}
-        }
-    }
-
-    async function request(path, requestToken, raw) {
-        const requestKey = bytesHex(aesCbcEncrypt(utf8(raw), utf8(fixedKey), utf8(fixedIv))).toLowerCase();
-        const encryptedKeys = rsaPublicEncrypt(utf8(`{"key":"${fixedKey}","iv":"${fixedIv}"}`), publicKey);
-        const keys = base64Encode(encryptedKeys).replace(/\r|\n|\s/g, "");
-        const seconds = Math.floor(Date.now() / 1000);
-        const signature = md5(`token_id=${tokenId},token=${requestToken || ""},phone_type=2,request_key=${requestKey},app_id=1,time=${seconds},keys=${keys}*&ffddffujhjhgvdvdvdz4Y!s!2br`).toUpperCase();
-        const payload = `{"token":"${jsonEscape(requestToken || "")}","token_id":"${jsonEscape(tokenId)}","time":${seconds},"app_id":"1","phone_type":"2","keys":"${jsonEscape(keys)}","request_key":"${requestKey}","signature":"${signature}","ad_version":1}`;
-        let last;
-        const ordered = dedupe([host, ...hosts]);
-        for (const candidate of ordered) {
-            try {
-                const response = await compatHttp(candidate + path, {
-                    method: "POST", data: payload, postType: "json",
-                    headers: Object.assign({}, requestHeaders, {deviceid: deviceId, ip: "", "parent-code": "", identity: ""}),
-                });
-                assertHttp(response, "瓜子接口");
-                const outer = JSON.parse(String(response.content || "{}"));
-                if (Number(outer.code || 200) !== 200) throw new Error("瓜子接口 " + (outer.msg || outer.code));
-                const data = outer.data;
-                if (!data || typeof data !== "object") throw new Error("瓜子响应无 data");
-                host = candidate;
-                if (!data.response_key || !data.keys) return data;
-                const keyInfo = JSON.parse(rsaPrivateDecrypt(data.keys, privateKey));
-                const decrypted = aesCbcDecrypt(hexBytes(String(data.response_key).replace(/\\/g, "")),
-                    utf8(keyInfo.key), utf8(keyInfo.iv));
-                return JSON.parse(utf8ToString(decrypted));
-            } catch (error) { last = error; }
-        }
-        throw last || new Error("瓜子接口请求失败");
-    }
-
-    async function authenticate() {
-        const body = `{"new_key":"${jsonEscape(deviceId)}","old_key":"${jsonEscape(deviceId)}"}`;
-        for (const endpoint of ["/App/User/login", "/App/Authentication/Device/signIn", "/App/Authentication/Device/signUp"]) {
-            try {
-                const result = await request(endpoint, "", body);
-                const nextToken = String(result && result.token || "");
-                if (!nextToken) continue;
-                token = nextToken;
-                tokenId = String(result.token_id || result.app_user_id || "");
-                return;
-            } catch (e) {}
-        }
-        return false;
-    }
-
-    function card(row) {
-        return {
-            vod_id: String(row.vod_id || row.id || ""), vod_name: row.vod_name || row.c_name || row.name || "",
-            vod_pic: imageUrl(row.vod_pic || row.c_pic || ""), vod_remarks: row.vod_remarks || row.new_continue || row.vod_scroe || "",
-            vod_year: String(row.vod_year || ""), vod_area: row.vod_area || "",
-            vod_director: row.vod_director || "", vod_actor: row.vod_actor || "",
-        };
-    }
-    function imageUrl(value) {
-        value = String(value || "");
-        if (!value) return "";
-        if (/^https?:/.test(value) && !/^https:/i.test(value)) return value;
-        return host + "?do=dnsPic&url=" + encodeURIComponent(value) + "&referer=" + encodeURIComponent(host);
-    }
-    function bodyForCategory(tid, pg, extend) {
-        const sub = {"1": "5", "2": "12", "3": "22", "4": "30"}[tid] || "5";
-        return `{"area":"${jsonEscape(extend.area || "0")}","sub":"${sub}","year":"${jsonEscape(extend.year || "0")}","pageSize":"30","sort":"${jsonEscape(extend.sort || "d_id")}","page":"${pg}","tid":"${jsonEscape(tid)}"}`;
-    }
-    function episodeParam(play) {
-        for (const quality of ["1080", "720", "480"]) {
-            const row = play && play[quality];
-            if (row && row.param && String(row.show_type || "") !== "2") return row.param;
-        }
-        return "";
-    }
-
-    async function init(options) {
-        deviceId = String(options.deviceId || uuid().toUpperCase());
-        await discoverHosts(options);
-        token = String(options.token || "");
-        tokenId = String(options.tokenId || options.token_id || "");
-        if (!token) await authenticate();
-    }
-    async function homeVod() {
-        const result = await request("/App/IndexList/index", token, `{"pid":"1"}`);
-        const list = [];
-        for (const section of result.list || []) {
-            if (String(section.type || "") !== "热门推荐") continue;
-            for (const row of section.list || []) {
-                if (String(row.pay_has_paid_episode || "") !== "1") list.push(card(row));
-            }
-        }
-        return {list};
-    }
-    async function category(tid, pg, extend) {
-        const result = await request("/App/IndexList/indexList", token, bodyForCategory(tid, pg, extend));
-        return {page: pg, pagecount: (result.list || []).length < 30 ? pg : pg + 1, limit: 30, list: (result.list || []).map(card)};
-    }
-    async function detail(id) {
-        const info = await request("/App/IndexPlay/playInfo", token,
-            `{"token_id":"","vod_id":"${jsonEscape(id)}","mobile_time":"${Math.floor(Date.now() / 1000)}","token":"${jsonEscape(token)}"}`);
-        const data = info.vodInfo || {};
-        const resources = await request("/App/Resource/Vurl/show", token,
-            `{"vurl_cloud_id":"2","vod_d_id":"${jsonEscape(id)}"}`);
-        const episodes = (resources.list || []).map((row) => {
-            if (String(row.pay_playable || "1") === "0" || String(row.pay_playable || "1") === "false") return "";
-            const param = episodeParam(row.play);
-            return param ? `${row.title || "播放"}$${param}` : "";
-        }).filter(Boolean);
-        return {list: [Object.assign(card(data), {
-            vod_class: "未知", vod_content: "内详", vod_play_from: episodes.length ? "专线播放" : "",
-            vod_play_url: episodes.join("#"), vod_remarks: data.vod_title || "",
-        })]};
-    }
-    async function search(keyword) {
-        const result = await request("/App/Index/findMoreVod", token,
-            `{"keywords":"${jsonEscape(keyword)}","pageSize":"30","sort":"d_id","page":"1"}`);
-        return {list: (result.list || []).map(card)};
-    }
-    async function play(raw) {
-        const values = {};
-        for (const pair of String(raw).split("&")) {
-            const at = pair.indexOf("=");
-            if (at > 0) values[pair.slice(0, at)] = decodeURIComponent(pair.slice(at + 1));
-        }
-        const requestBody = `{"domain_type":"${jsonEscape(values.domain_type || "")}","vod_id":"${jsonEscape(values.vod_d_id || values.vod_id || "")}","resolution":"${jsonEscape(values.resolution || "")}","vurl_id":"${jsonEscape(values.vurl_id || "")}","type":"${jsonEscape(values.type || "")}"}`;
-        let result = await request("/App/Resource/VurlDetail/showOne", token, requestBody);
-        let url = result && result.url || "";
-        if (!/^https?:\/\//i.test(url)) {
-            await authenticate();
-            result = await request("/App/Resource/VurlDetail/showOne", token, requestBody);
-            url = result && result.url || "";
-        }
-        if (!/^https?:\/\//i.test(url)) throw new Error("瓜子播放接口未返回有效媒体地址");
-        return {parse: 0, jx: 0, url, header: {"User-Agent": "AppleCoreMedia/1.0.0.24A5390f (iPhone; U; CPU OS 27_0 like Mac OS X; zh_cn)", Referer: host}};
-    }
-
-    return {
-        init,
-        home: () => ({class: [{type_id: "64", type_name: "短剧"}], filters: {"64": [{key: "sort", name: "排序", value: [{n: "最新", v: "d_id"}, {n: "最热", v: "hits"}, {n: "评分", v: "score"}]}]}}),
-        homeVod, category, detail, search, play,
-    };
-}
-
 function utf8ToString(bytes) {
     let result = "";
     for (let i = 0; i < bytes.length;) {
@@ -728,14 +317,6 @@ function utf8ToString(bytes) {
     }
     return result;
 }
-function hexBytes(value) {
-    value = String(value).replace(/\s/g, "");
-    if (value.length % 2) throw new Error("十六进制数据长度错误");
-    const out = new Uint8Array(value.length / 2);
-    for (let i = 0; i < out.length; i++) out[i] = Number.parseInt(value.slice(i * 2, i * 2 + 2), 16);
-    return out;
-}
-
 function utf8(value) {
     const text = String(value), out = [];
     for (let i = 0; i < text.length; i++) {
@@ -896,123 +477,6 @@ function aesCbcDecrypt(input, key, iv) {
     return out.slice(0, out.length - padding);
 }
 
-function derLength(bytes, at) {
-    let first = bytes[at++];
-    if (first < 128) return {length: first, next: at};
-    const count = first & 127; let length = 0;
-    for (let i = 0; i < count; i++) length = length * 256 + bytes[at++];
-    return {length, next: at};
-}
-function derRead(bytes, at) {
-    const tag = bytes[at++], size = derLength(bytes, at), end = size.next + size.length;
-    if (end > bytes.length) throw new Error("DER 数据截断");
-    return {tag, value: bytes.slice(size.next, end), next: end};
-}
-function derChildren(bytes) {
-    const result = []; let at = 0;
-    while (at < bytes.length) { const item = derRead(bytes, at); result.push(item.value); at = item.next; }
-    return result;
-}
-function bigintBytes(bytes) {
-    let value = 0n;
-    for (const byte of bytes) value = value << 8n | BigInt(byte);
-    return value;
-}
-function bigintToBytes(value, length) {
-    const out = new Uint8Array(length);
-    for (let i = length - 1; i >= 0; i--) { out[i] = Number(value & 255n); value >>= 8n; }
-    return out;
-}
-function modPow(base, exponent, modulus) {
-    let result = 1n; base %= modulus;
-    while (exponent) {
-        if (exponent & 1n) result = result * base % modulus;
-        exponent >>= 1n; base = base * base % modulus;
-    }
-    return result;
-}
-function rsaPublicParts(encoded) {
-    const outer = derRead(base64Bytes(encoded), 0);
-    const fields = derChildren(outer.value);
-    if (fields.length < 2) throw new Error("RSA 公钥 DER 无效");
-    const bitString = fields[1]; const key = derRead(bitString.slice(1), 0);
-    const integers = derChildren(key.value);
-    return {n: bigintBytes(integers[0]), e: bigintBytes(integers[1])};
-}
-function rsaPrivateParts(encoded) {
-    const root = derRead(base64Bytes(encoded), 0);
-    const integers = derChildren(root.value);
-    if (integers.length < 4) throw new Error("RSA 私钥 DER 无效");
-    return {n: bigintBytes(integers[1]), d: bigintBytes(integers[3])};
-}
-function rsaPublicEncrypt(input, encoded) {
-    const {n, e} = rsaPublicParts(encoded);
-    const block = Number((n.toString(2).length + 7) / 8 | 0), max = block - 11;
-    if (input.length > max) throw new Error("RSA 明文超过单块长度");
-    const encodedBlock = new Uint8Array(block); encodedBlock[1] = 2;
-    for (let i = 2; i < block - input.length - 1; i++)
-        do { encodedBlock[i] = Math.floor(Math.random() * 255) + 1; } while (!encodedBlock[i]);
-    encodedBlock.set(input, block - input.length);
-    return bigintToBytes(modPow(bigintBytes(encodedBlock), e, n), block);
-}
-function rsaPrivateDecrypt(encodedCipher, encodedKey) {
-    const {n, d} = rsaPrivateParts(encodedKey), cipher = base64Bytes(encodedCipher);
-    const block = Number((n.toString(2).length + 7) / 8 | 0), chunks = [];
-    if (cipher.length % block) throw new Error("RSA 密文块长度错误");
-    for (let offset = 0; offset < cipher.length; offset += block) {
-        const decoded = bigintToBytes(modPow(bigintBytes(cipher.slice(offset, offset + block)), d, n), block);
-        if (decoded[0] !== 0 || decoded[1] !== 2) throw new Error("RSA PKCS#1 解密格式错误");
-        const separator = decoded.indexOf(0, 2);
-        if (separator < 10) throw new Error("RSA padding 无效");
-        chunks.push(decoded.slice(separator + 1));
-    }
-    return utf8ToString(concatBytes(...chunks));
-}
-function words(bytes) {
-    const result = Array(Math.ceil(bytes.length / 4)).fill(0);
-    for (let i = 0; i < bytes.length; i++) result[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
-    return result;
-}
-function toBytes(words, length) {
-    const result = new Uint8Array(length);
-    for (let i = 0; i < length; i++) result[i] = words[i >> 2] >>> (24 - (i % 4) * 8);
-    return result;
-}
-function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
-function sha256(input) {
-    const bytes = input instanceof Uint8Array ? input : utf8(input);
-    const bit = bytes.length * 8;
-    const padded = new Uint8Array(((bytes.length + 9 + 63) >> 6) << 6);
-    padded.set(bytes); padded[bytes.length] = 0x80;
-    padded[padded.length - 4] = bit >>> 24; padded[padded.length - 3] = bit >>> 16;
-    padded[padded.length - 2] = bit >>> 8; padded[padded.length - 1] = bit;
-    const h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    const k = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-    for (let offset = 0; offset < padded.length; offset += 64) {
-        const w = new Array(64);
-        for (let i = 0; i < 16; i++) w[i] = (padded[offset + i * 4] << 24) | (padded[offset + i * 4 + 1] << 16) | (padded[offset + i * 4 + 2] << 8) | padded[offset + i * 4 + 3];
-        for (let i = 16; i < 64; i++) {
-            const x = w[i - 15], y = w[i - 2], s0 = rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3), s1 = rotr(y, 17) ^ rotr(y, 19) ^ (y >>> 10);
-            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
-        }
-        let [a,b,c,d,e,f,g,hh] = h;
-        for (let i = 0; i < 64; i++) {
-            const s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25), ch = (e & f) ^ (~e & g);
-            const t1 = (hh + s1 + ch + k[i] + w[i]) | 0, s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22), maj = (a & b) ^ (a & c) ^ (b & c);
-            const t2 = (s0 + maj) | 0; hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
-        }
-        for (let i = 0; i < 8; i++) h[i] = (h[i] + [a,b,c,d,e,f,g,hh][i]) | 0;
-    }
-    return toBytes(h, 32);
-}
-function hmacSha256(key, message) {
-    if (key.length > 64) key = sha256(key);
-    const block = new Uint8Array(64); block.set(key);
-    const inner = new Uint8Array(64 + message.length), outer = new Uint8Array(64 + 32);
-    for (let i = 0; i < 64; i++) { inner[i] = block[i] ^ 0x36; outer[i] = block[i] ^ 0x5c; }
-    inner.set(message, 64); outer.set(sha256(inner), 64);
-    return sha256(outer);
-}
 function md5(value) {
     const bytes = utf8(value), length = bytes.length, padded = new Uint8Array(((length + 9 + 63) >> 6) << 6);
     padded.set(bytes); padded[length] = 0x80;
@@ -1040,7 +504,6 @@ function md5(value) {
 }
 
 function base64(bytes) { return base64Encode(bytes); }
-function bytesToHex(bytes) { return bytesHex(bytes); }
 function aesEcbEncrypt(input, key) {
     const padding = 16 - input.length % 16;
     const padded = concatBytes(input, Uint8Array.from({length: padding}, () => padding));
@@ -1075,7 +538,6 @@ function page(value) {
     const number = Number.parseInt(String(value || "1"), 10);
     return Number.isFinite(number) && number > 0 ? number : 1;
 }
-function cleanUrl(value) { return String(value || "").trim().replace(/\/+$/, ""); }
 function array(value) { return Array.isArray(value) ? value : value == null ? [] : [value]; }
 function arrayFirst(value) {
     if (Array.isArray(value)) return String(value[0] || "");
@@ -1089,71 +551,8 @@ function stripTags(value) {
     return String(value || "").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&#39;/g, "'").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
 function text(value) { return stripTags(value); }
-function attr(markup, name) {
-    const match = String(markup || "").match(new RegExp("\\b" + name + "=[\"']([^\"']*)[\"']", "i"));
-    return match ? match[1].replace(/&amp;/g, "&") : "";
-}
-function normalizeHref(value, base) {
-    value = String(value || "").trim();
-    if (/^https?:/i.test(value)) return value;
-    if (value.startsWith("//")) return "https:" + value;
-    return base.replace(/\/$/, "/") + value.replace(/^\/+/, "");
-}
-function capture(value, expression) {
-    const match = String(value || "").match(expression);
-    return match ? match[1].trim() : "";
-}
-function extractAll(value, expression) {
-    const result = []; let match;
-    while ((match = expression.exec(String(value || "")))) result.push(match[1].trim());
-    return result;
-}
-function queryText(markup, selector) {
-    return text((queryBlock(markup, selector) || ""));
-}
-function queryBlock(markup, selector) {
-    const parts = String(selector || "").trim().replace(/^\./, "").split(/\s+/);
-    const last = parts[parts.length - 1], at = last.indexOf(".");
-    const tag = (at >= 0 ? last.slice(0, at) : /^[a-z]/i.test(last) ? last : "[a-z][\\w-]*").replace(/[^\w-]/g, "") || "[a-z][\\w-]*";
-    const className = at >= 0 ? last.slice(at + 1) : "";
-    const expression = new RegExp("<" + tag + "\\b[^>]*" + (className ? "class=[\"'][^\"']*" + escapeRegex(className) + "[^\"']*[\"'][^>]*" : "") + ">([\\s\\S]*?)<\\/" + tag + ">", "i");
-    const match = String(markup || "").match(expression);
-    return match ? match[1] : "";
-}
-function queryAttr(markup, selector, name) {
-    const match = String(markup || "").match(selector);
-    if (!match) return "";
-    const block = String(markup).slice(match.index || 0).match(/<[^>]+>/);
-    return block ? attr(block[0], name) : "";
-}
-function allBlocks(markup, tag, className) {
-    return arrayFromMatches(markup, new RegExp("<" + tag + "\\b[^>]*class=[\"'][^\"']*" + escapeRegex(className) + "[^\"']*[\"'][^>]*>([\\s\\S]*?)<\\/" + tag + ">", "gi"));
-}
-function arrayFromMatches(value, expression) {
-    const result = [], source = String(value || ""); let match;
-    while ((match = expression.exec(source))) result.push(match[1] != null ? match[1] : match[0]);
-    return result;
-}
-function escapeRegex(value) { return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-function yearValues(from, to) {
-    const values = [];
-    for (let year = from; year >= to; year--) values.push({n: String(year), v: String(year)});
-    return values;
-}
 function filter(key, name, values) {
     return {key, name, value: values.map(([n, v]) => ({n, v}))};
-}
-function dedupe(values) {
-    return Array.from(new Set(array(values).map(String).filter(Boolean)));
-}
-function jsonEscape(value) {
-    return String(value == null ? "" : value).replace(/\\/g, "\\\\").replace(/"/g, "\\\"")
-        .replace(/\n/g, "\\n").replace(/\r/g, "\\r");
-}
-function parseResponseJson(response, label) {
-    assertHttp(response, label || "接口");
-    const content = response && (response.content != null ? response.content : response.data);
-    return typeof content === "object" ? content : parseJson(content);
 }
 function makeVod(id, name, pic, content, from, episodes) {
     return {
@@ -1168,19 +567,6 @@ function player(url, header) {
 }
 function form(data) {
     return Object.keys(data || {}).map((key) => encodeURIComponent(key) + "=" + encodeURIComponent(data[key] == null ? "" : String(data[key]))).join("&");
-}
-function obfuscateB64(value) {
-    const digits = "MUlErYWbdJ", upper = "9saI0oy_HGitgNA8Fk3hfRqC4p", lower = "mBOuc6Kx5T-2zSZ1VvjQ7DwnLe";
-    let output = "";
-    for (const char of String(value)) {
-        if (char === "+") output += "P";
-        else if (char === "/") output += "X";
-        else if (/[0-9]/.test(char)) output += digits[Number(char)];
-        else if (/[A-Z]/.test(char)) output += upper[char.charCodeAt(0) - 65];
-        else if (/[a-z]/.test(char)) output += lower[char.charCodeAt(0) - 97];
-        else output += char;
-    }
-    return output;
 }
 async function json(url, options) {
     return compatJson(url, Object.assign({timeout: 20000}, options || {}));

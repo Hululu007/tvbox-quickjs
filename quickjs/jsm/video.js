@@ -64,15 +64,11 @@ const aliases = {
     panyun: createBanYunDao,
     dianyingg: createDianYingG,
     dyg: createDianYingG,
-    libvio: createLibvio,
     ikanbot: createIkanbot,
     web1905: createWeb1905,
     "1905": createWeb1905,
     duboku: createDuboku,
-    xbpq: createXBPQ,
     fyyy: createFyyy,
-    meijumi: createMeijuMi,
-    xunlei8: createXunlei8,
 };
 
 const adapters = aliases;
@@ -210,79 +206,6 @@ function createDianYingG(options) {
             return target ? host + (target.startsWith("/") ? target : "/e/search/" + target) : "";
         },
     });
-}
-
-function createLibvio(options) {
-    let host = "", cookie = String(options.cookie || ""), pow = "";
-    const adapter = createPanHtml({
-        options,
-        classes: [["1", "电影"], ["2", "剧集"], ["4", "番剧"], ["15", "日韩"], ["16", "欧美"]],
-        list: "ul.stui-vodlist li",
-        cardLink: "a.stui-vodlist__thumb",
-        cardTitle: "a.stui-vodlist__thumb",
-        titleAttr: "title",
-        cardPic: "a.stui-vodlist__thumb",
-        picAttr: "data-original",
-        cardNote: "span.pic-text",
-        categoryPath: (tid, pg) => "/type/" + tid + "-" + pg + ".html",
-        searchPath: key => "/search/-------------.html?wd=" + encodeURIComponent(key) + "&submit=",
-        detail: {title: "h1.title", pic: "img#js-poster-img", picAttr: "data-original", content: "span.detail-content,span.detail-sketch", share: "#js-netdisk-card a.js-netdisk-link", shareAttr: "data-u", decodeShare: base64Decode},
-        onHost: value => { host = value; },
-        headerFactory: () => libHeaders(),
-    });
-    const originalDetail = adapter.detail;
-    adapter.init = async function () {
-        host = await selectHost(options, "https://www.libvio.io");
-        const page = await html(host, {headers: libHeaders()});
-        if (/__cdn_pow|正在验证您的浏览器/.test(page)) {
-            const token = pick(page, /TS\s*=\s*"([^"]+)"/);
-            const salt = pick(page, /SIG\s*=\s*"([^"]+)"/);
-            const prefix = pick(page, /DIFF\s*=\s*"([^"]+)"/);
-            const mode = pick(page, /MODE\s*=\s*"([^"]+)"/);
-            if (!token || !salt || !prefix) throw new Error("Libvio __cdn_pow 参数已变化");
-            let answer = "";
-            for (let i = 0; i < 2097152; i++) {
-                if ((await sha256Hex(salt + i)).startsWith(prefix)) { answer = String(i); break; }
-            }
-            if (!answer) throw new Error("Libvio __cdn_pow 未能解出");
-            pow = `__cdn_pow=${token}_${mode}_${answer}_${salt}`;
-            const response = await compatHttp(host, {headers: libHeaders()});
-            cookie = mergeCookies(cookie, response.headers && (response.headers["set-cookie"] || response.headers["Set-Cookie"]));
-        }
-    };
-    adapter.detail = async function (id) {
-        await adapter.init();
-        const out = await originalDetail(id);
-        return out;
-    };
-    adapter.play = libPlay;
-    return adapter;
-    function libHeaders() {
-        const h = {"User-Agent": UA, Referer: host + "/", Origin: host, "Accept-Language": "zh-CN,zh;q=0.9", Cookie: [cookie, pow].filter(Boolean).join("; ")};
-        return h;
-    }
-    async function libPlay(flag, id) {
-        if (!String(id).startsWith("/w/")) return player(id, libHeaders());
-        const doc = await html(absolute(host, id), {headers: libHeaders()});
-        const section = String(doc).slice(Math.max(0, String(doc).indexOf("player_aaaa")));
-        let url = jsonString(section, "url");
-        if (url && /^https?:/.test(url.replaceAll("\\/", "/"))) return player(url.replaceAll("\\/", "/"), libHeaders());
-        if (!/^https?:/.test(url)) {
-            const raw = pick(section, /"parseUrl"\s*:\s*"([^"]+)"/) || "/vid/ty4.php";
-            const vid = pick(section, /"id"\s*:\s*"?(\d+)/);
-            const nid = pick(section, /"nid"\s*:\s*"?(\d+)/);
-            if (raw && raw.includes("?")) {
-                const first = await compatJson(absolute(host, raw.replaceAll("\\u0026", "&") + `&url=${encodeURIComponent(url)}&id=${vid}&nid=${nid}`), {headers: libHeaders()});
-                url = first.url || first.data && first.data.url;
-            } else {
-                const body = await compatJson(absolute(host, `/vid/ty4.php?url=${encodeURIComponent(url)}&id=${vid}&nid=${nid}`), {headers: libHeaders()});
-                const parseUrl = String(body.parseUrl || "").replaceAll("\\u0026", "&");
-                const final = await compatJson(absolute(host, parseUrl), {method: "POST", postType: "json", headers: libHeaders(), data: {url: body.rawUrl, ep: body.ep}});
-                url = final.url;
-            }
-        }
-        return player(url, libHeaders());
-    }
 }
 
 function createIkanbot(options) {
@@ -430,29 +353,6 @@ function createDuboku(options) {
     };
 }
 
-function createMeijuMi(options) {
-    return createTorrentHtml(options, "https://www.meijumi.net", "ul.nav-menu a", "div#post_list_box article", "美剧迷", "ul.search-page article", /更新|推荐|首页|韩剧|即将/);
-}
-
-function createXunlei8(options) {
-    const host = trimSlash(options.url || options.siteUrl || "https://xunlei8.cc");
-    const headers = webHeaders(host);
-    return {
-        home: () => ({class: [{type_id: "list", type_name: "电影"}, {type_id: "tv", type_name: "电视剧"}], filters: {}, list: []}),
-        category: async (tid, pg, ext) => {
-            const arr = [tid, ext["1"] || "0", ext["2"] || "0", ext["3"] || "0", ext["4"] || "date", pg];
-            const doc = await html(`${host}/${arr.join("-")}-30.html`, {headers});
-            return {list: select(doc, "div.bc3ba").map(row => torrentCard(row, host, "a", "a", "img", ".b9b4a")), page: pg};
-        },
-        detail: async id => torrentDetail(absolute(host, id), host, "迅雷电影天堂", "div.ba330 img", "div.b586afc9>h1", "div.bf8243b9 li", headers, true),
-        search: async key => {
-            const doc = await html(host + "/s/" + encodeURIComponent(key) + ".html", {headers});
-            return {list: select(doc, "div.b59a2b64df1").map(row => torrentCard(row, host, "a", "h2", "img", ""))};
-        },
-        play: torrentPlay,
-    };
-}
-
 async function createFyyy(options) {
     const categoryTemplate = String(options.分类url || options.category || "");
     const host = trimSlash(options.url || options.host || options.siteUrl ||
@@ -495,103 +395,6 @@ async function createFyyy(options) {
             const url = matchUrl(page);
             if (!url) throw new Error("飞宇播放页未找到媒体地址");
             return player(url, headers);
-        },
-    };
-}
-
-async function createXBPQ(options) {
-    let rule = options.rule || options.rules || options;
-    if (typeof rule === "string") rule = await loadRule(rule);
-    if (!rule || typeof rule !== "object" || Array.isArray(rule)) throw new Error("XBPQ ext.rule 必须是 JSON 规则对象或规则 URL");
-    const host = trimSlash(first(rule.url, rule.站点, rule.主页url, rule.host, rule.siteUrl, rule.baseUrl));
-    if (!host) throw new Error("XBPQ 规则缺少 url/站点/siteUrl");
-    const headers = Object.assign({"User-Agent": UA}, objectValue(rule.headers || rule.请求头 || {}));
-    const val = (...keys) => first(...keys.map(k => rule[k]));
-    const R = {
-        home: val("首页", "home_url"),
-        classes: val("分类", "分类数组", "fenlei", "class"),
-        className: val("分类名称", "cateName"),
-        classId: val("分类ID", "cateId"),
-        category: val("分类url", "分类链接", "分类页", "class_url", "cateUrl"),
-        list: val("数组", "列表数组", "列表数组规则", "list", "分类数组"),
-        name: val("标题", "列表标题", "list_name", "vod_name"),
-        pic: val("图片", "列表图片", "list_pic", "vod_pic"),
-        id: val("链接", "列表链接", "list_id", "vod_id"),
-        note: val("副标题", "列表副标题", "list_remarks"),
-        search: val("搜索url", "搜索链接", "搜索页", "search_url"),
-        searchList: val("搜索数组", "search_list"),
-        detailUrl: val("详情url", "detail_url"),
-        title: val("详情标题", "标题规则", "detail_name"),
-        detailPic: val("详情图片", "detail_pic"),
-        director: val("导演", "导演值", "detail_director"),
-        actor: val("主演", "演员", "detail_actor"),
-        content: val("简介", "详情简介", "detail_desc"),
-        year: val("年份", "detail_year"),
-        area: val("地区", "detail_area"),
-        from: val("线路数组", "线路列表", "play_from"),
-        fromName: val("线路标题", "线路名称"),
-        playList: val("播放数组", "选集数组", "play_list"),
-        episodeName: val("选集标题", "play_name"),
-        episodeUrl: val("选集链接", "play_url"),
-        direct: val("直接播放", "force_play"),
-        parse: val("播放解析", "嗅探词", "play_parse"),
-    };
-    const initialClasses = parseClasses(R.classes, R.className, R.classId);
-    return {
-        home: async () => {
-            let doc = "";
-            if (R.home && (!initialClasses.length || options.homeVideo !== false)) {
-                doc = await html(fill(host, R.home, {}), {headers});
-            }
-            const classes = initialClasses.length ? initialClasses : autoClasses(doc, R);
-            return {class: classes, filters: rule.filters || {}, list: R.list && doc ? ruleCards(doc, R, host) : []};
-        },
-        category: async (tid, pg, ext) => {
-            const variables = Object.assign({}, ext, {cateId: tid, type_id: tid, pg, page: pg, wd: ""});
-            const path = R.category || tid;
-            const doc = await fetchRule(fill(absolute(host, path), variables), rule, headers, variables);
-            return {list: ruleCards(doc, R, host), page: pg, pagecount: Number(val("分类页数", "pagecount")) || 2147483647};
-        },
-        detail: async id => {
-            const url = absolute(host, String(val("详情地址前缀", "detail_prefix") || "") + id);
-            const doc = await fetchRule(fill(R.detailUrl ? absolute(host, R.detailUrl) : url, {id, url}), rule, headers, {id});
-            const split = extractPlayGroups(doc, R, host);
-            const data = {
-                vod_id: id,
-                vod_name: ruleValue(doc, R.title, "h1,.title"),
-                vod_pic: absolute(host, first(ruleValue(doc, R.detailPic, "img"), "")),
-                vod_director: ruleValue(doc, R.director),
-                vod_actor: ruleValue(doc, R.actor),
-                vod_year: ruleValue(doc, R.year),
-                vod_area: ruleValue(doc, R.area),
-                vod_content: ruleValue(doc, R.content),
-                vod_play_from: split.from.join("$$$"),
-                vod_play_url: split.url.join("$$$"),
-            };
-            if (!data.vod_play_url) {
-                const shared = unique(findShareLinks(doc));
-                if (shared.length) {
-                    data.vod_play_from = shared.map((x, i) => "网盘" + (i + 1)).join("$$$");
-                    data.vod_play_url = shared.join("$$$");
-                }
-            }
-            return {list: [data]};
-        },
-        search: async (key, pg) => {
-            if (!R.search) return {list: []};
-            const variables = {wd: key, keyword: key, key, pg, page: pg};
-            const doc = await fetchRule(fill(absolute(host, R.search), variables), rule, headers, variables);
-            const rows = ruleRows(doc, R.searchList || R.list);
-            return {list: rows.map(row => ruleCard(row, R, host, true))};
-        },
-        play: async (flag, id) => {
-            if (/^https?:/.test(id) && (/m3u8|mp4|pan\./.test(id))) return player(id, headers);
-            const forced = truthy(R.direct);
-            if (forced || /^magnet:|^ed2k:|^thunder:/.test(id)) return player(id, headers);
-            const page = /^https?:/.test(id) ? id : absolute(host, id);
-            const doc = await html(page, {headers});
-            const url = jsonString(doc, "url") || matchUrl(doc);
-            return url ? player(url, headers) : player(id, headers);
         },
     };
 }
@@ -671,68 +474,6 @@ function createPanHtml(config) {
     }
 }
 
-function createTorrentHtml(options, defaultHost, navSelector, listSelector, from, searchSelector, skip) {
-    let host = trimSlash(options.url || options.siteUrl || defaultHost);
-    const headers = () => webHeaders(host);
-    return {
-        home: async () => {
-            const doc = await html(host, {headers: headers()});
-            return {class: select(doc, navSelector).map(x => ({type_id: attr(x, "", "href"), type_name: clean(text(x, ""))}))
-                    .filter(x => !skip.test(x.type_name)), filters: {}, list: []};
-        },
-        category: async (tid, pg) => {
-            const doc = await html(fill(absolute(host, tid), {page: pg, pg}), {headers: headers()});
-            return {list: select(doc, listSelector).map(row => torrentCard(row, host, "a", "a", "img", ".gxts")), page: pg};
-        },
-        detail: id => torrentDetail(absolute(host, id), host, from, "div.single-content img", ".entry-title", "div.single-content a[href^=magnet],a[href^=ed2k]", headers(), false),
-        search: async key => {
-            const doc = await html(host + "/?s=" + encodeURIComponent(key), {headers: headers()});
-            return {list: select(doc, searchSelector).map(row => torrentCard(row, host, "a", "a", "img", ".gxts"))};
-        },
-        play: torrentPlay,
-    };
-}
-
-async function torrentDetail(url, host, from, picSelector, titleSelector, linksSelector, headers, reverse) {
-    const doc = await html(url, {headers});
-    let rows = select(doc, linksSelector);
-    if (reverse) rows = rows.reverse();
-    const episodes = rows.map(row => {
-        let href = attr(row, "", "href"), name = clean(text(row, ""));
-        if (/^ed2k:/i.test(href)) name = decodeURIComponentSafe(pick(href, /\|file\|(.*?)\|/)) || name;
-        if (/^magnet:/i.test(href)) name = decodeURIComponentSafe(pick(href, /(?:^|&)dn=([^&]+)/)) || name;
-        return href && !/^https?:/.test(href) ? name + "$" + href : "";
-    }).filter(Boolean);
-    if (!episodes.length) {
-        const regex = /(?:href=["'])?((?:magnet|ed2k):[^"'<> \t\r\n]+)/gi;
-        let match;
-        while ((match = regex.exec(String(doc)))) {
-            episodes.push("下载源" + (episodes.length + 1) + "$" + decodeHtml(match[1]));
-        }
-    }
-    return {list: [{vod_id: url, vod_name: clean(text(doc, titleSelector)).replace("迅雷下载", ""), vod_pic: absolute(host, attr(doc, picSelector, "src")),
-        vod_play_from: episodes.length ? from : "", vod_play_url: episodes.join("#")}]};
-}
-
-function torrentCard(row, host, idSelector, titleSelector, picSelector, noteSelector) {
-    let title = clean(attr(row, titleSelector, "title") || text(row, titleSelector));
-    if (title.includes("《") && title.includes("》")) title = title.slice(title.indexOf("《") + 1, title.indexOf("》"));
-    return {vod_id: absolute(host, attr(row, idSelector, "href")), vod_name: title.replace("迅雷下载", "").trim(),
-        vod_pic: withHeaders(absolute(host, attr(row, picSelector, "src")), host), vod_remarks: clean(text(row, noteSelector))};
-}
-
-function torrentPlay(_flag, id) {
-    let url = String(id || "");
-    if (/^thunder:\/\//i.test(url)) {
-        try {
-            const encoded = url.replace(/^thunder:\/\//i, "").replace(/\/$/, "").replaceAll("-", "+").replaceAll("_", "/");
-            const decoded = utf8Decode(base64Bytes(encoded));
-            if (/^AA[\s\S]*ZZ$/i.test(decoded)) url = decoded.slice(2, -2);
-        } catch (_) {}
-    }
-    return playbackTarget(url, {"User-Agent": UA});
-}
-
 function cards(selector, doc, config, host) {
     return select(doc, selector).map(row => {
         const href = attr(row, config.cardLink || "a", "href");
@@ -778,125 +519,6 @@ function randomChars(length, seed, alphabet) {
     let value = "";
     for (let i = 0; i < length; i++) value += alphabet[rng.nextInt(alphabet.length)];
     return value;
-}
-
-function ruleCards(doc, rule, host) {
-    return ruleRows(doc, rule.list || rule.数组).map(row => ruleCard(row, rule, host, false)).filter(x => x.vod_id && x.vod_name);
-}
-
-function ruleCard(row, rule, host, search) {
-    return {
-        vod_id: absolute(host, ruleValue(row, search && rule.searchId || rule.id, "a")),
-        vod_name: ruleValue(row, rule.name, "h2,h3,.title,a"),
-        vod_pic: absolute(host, ruleValue(row, rule.pic, "img")),
-        vod_remarks: ruleValue(row, rule.note, ".remarks,.pic-text"),
-    };
-}
-
-function ruleRows(source, expression) {
-    if (!expression) return select(source, "ul li,article,.module-item,.list-item");
-    return extract(source, expression);
-}
-
-function extractPlayGroups(doc, rule, host) {
-    const from = [], urls = [];
-    const groups = rule.from ? extract(doc, rule.from) : [doc];
-    for (let i = 0; i < groups.length; i++) {
-        const group = groups[i];
-        const name = ruleValue(group, rule.fromName, "") || "线路" + (i + 1);
-        const episodes = rule.playList ? extract(group, rule.playList) : select(group, "a[href]");
-        const entries = episodes.map(ep => {
-            const n = ruleValue(ep, rule.episodeName, "a") || "播放";
-            const u = ruleValue(ep, rule.episodeUrl, "a") || attr(ep, "a", "href");
-            return u ? n + "$" + absolute(host, u) : "";
-        }).filter(Boolean);
-        if (entries.length) { from.push(name); urls.push(entries.join("#")); }
-    }
-    return {from, url: urls};
-}
-
-function parseClasses(value, nameRule, idRule) {
-    if (!value) return [];
-    if (Array.isArray(value)) return value.map(x => ({type_id: String(x.type_id ?? x.id ?? x.v ?? ""), type_name: String(x.type_name ?? x.name ?? x.n ?? "")}));
-    const textValue = String(value);
-    if (textValue.includes("&") && textValue.includes("$")) {
-        const names = value.split("&")[0].split("|"), ids = (value.split("&")[1] || value).split("|");
-        return names.map((name, i) => ({type_id: ids[i] || name, type_name: name}));
-    }
-    if (textValue.includes("#")) return textValue.split("#").filter(Boolean).map(x => {
-        const p = x.split("$");
-        return {type_name: p[0], type_id: p[1] || p[0]};
-    });
-    return [];
-}
-
-function autoClasses(doc, rule) {
-    const rows = ruleRows(doc, rule.classes || "nav a");
-    return rows.map(row => ({type_id: ruleValue(row, rule.classId, "a"), type_name: ruleValue(row, rule.className, "a")}))
-        .filter(x => x.type_id && x.type_name);
-}
-
-async function fetchRule(url, rule, headers, variables) {
-    const method = String(rule.分类请求方式 || rule.请求方式 || rule.method || "GET").toUpperCase();
-    const h = Object.assign({}, headers, rule.headers || {});
-    if (method === "GET") return html(fill(url, variables), {headers: h});
-    const data = Object.assign({}, rule.data || rule.请求数据 || {});
-    for (const k of Object.keys(data)) data[k] = fill(String(data[k]), variables);
-    return html(fill(url, variables), {method, postType: rule.postType || "form", headers: h, data});
-}
-
-function ruleValue(source, expression, fallback) {
-    const exp = String(expression || fallback || "");
-    if (!exp) return "";
-    const values = extract(source, exp);
-    return clean(first(...values));
-}
-
-function extract(source, expression) {
-    let value = String(source || ""), exp = String(expression || "").trim();
-    if (!exp) return [];
-    if (exp.startsWith("//") || exp.startsWith("xpath:")) {
-        exp = exp.replace(/^xpath:/, "");
-        const tag = (exp.match(/\/\/([a-zA-Z0-9_-]+)/) || [])[1] || "*";
-        const attrName = pick(exp, /@([a-zA-Z0-9_-]+)\/?$/);
-        if (typeof pdfa === "function") {
-            const rows = pdfa(value, tag);
-            return rows.map(row => attrName ? elementAttr(row, attrName) : cleanStrip(row));
-        }
-    }
-    if (exp.includes("&&") && exp.indexOf("&&") > 0 && !exp.startsWith("href=\"")) {
-        const pieces = exp.split("&&");
-        let rows = [value];
-        for (let i = 0; i < pieces.length; i++) {
-            const piece = pieces[i];
-            if (!piece) continue;
-            if (/^(Text|text)$/i.test(piece)) return rows.map(cleanStrip);
-            if (/^(href|src|data-src|title|data-url|data-u)$/i.test(piece)) return rows.map(x => elementAttr(x, piece));
-            if (i === 0) rows = select(value, piece);
-            else rows = rows.flatMap(row => select(row, piece));
-        }
-        return rows;
-    }
-    if (exp.startsWith("href=\"") || exp.startsWith("src=\"")) {
-        const q = exp.slice(0, exp.indexOf("="));
-        return [pick(value, new RegExp(q + "\\s*=\\s*[\"']([^\"']+)"))];
-    }
-    if (/\s|[.#:[\]>+~]/.test(exp)) {
-        const comma = exp.indexOf("&&");
-        const selector = comma >= 0 ? exp.slice(0, comma) : exp;
-        const rows = select(value, selector);
-        return rows.length ? rows.map(x => selector.includes("img") ? attr(x, "", "src") || attr(x, "", "data-src") : cleanStrip(x)) : [text(value, selector)];
-    }
-    return [clean(exp)];
-}
-
-async function loadRule(value) {
-    if (!/^https?:/.test(value)) {
-        const parsed = safeJson(value);
-        if (parsed && typeof parsed === "object") return parsed;
-        throw new Error("XBPQ 规则字符串不是 URL 或 JSON");
-    }
-    return compatJson(value, {headers: {"User-Agent": UA}});
 }
 
 function findShareNodes(doc, selector, field, decode) {
@@ -1074,9 +696,6 @@ function cloudIcon(name) {
 function cleanTitle(value) { return clean(value).replace(/\s*\([^)]*\)/g, ""); }
 function normalizeKey(value) { return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, ""); }
 function page(value) { return Math.max(1, Number(value) || 1); }
-function truthy(value) { return value === true || value === 1 || /^(1|true|yes)$/i.test(String(value || "")); }
-function objectValue(value) { return value && typeof value === "object" && !Array.isArray(value) ? value : {}; }
-function first(...values) { return values.find(x => x != null && String(x).trim() !== "") ?? ""; }
 function arrayOf(value) { return Array.isArray(value) ? value : value == null ? [] : [value]; }
 function unique(values) { return Array.from(new Set(values.filter(Boolean))); }
 function trimSlash(value) { return String(value || "").replace(/\/+$/, ""); }
@@ -1084,17 +703,11 @@ function clean(value) { return String(value ?? "").replace(/<[^>]*>/g, " ").repl
 function cleanStrip(value) { return clean(decodeHtml(String(value || ""))); }
 function decodeHtml(value) { return String(value || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">"); }
 function safeJson(value) { try { return JSON.parse(value); } catch (_) { return null; } }
-function decodeURIComponentSafe(value) { try { return decodeURIComponent(String(value || "").replace(/\+/g, "%20")); } catch (_) { return String(value || ""); } }
 function pick(source, regex) { const match = String(source || "").match(regex); return match ? match[1] : ""; }
-function jsonString(source, key) { return pick(source, new RegExp(`"${key}"\\s*:\\s*"([^"]+)`)).replaceAll("\\/", "/").replaceAll("\\u0026", "&"); }
 function matchUrl(source) { return pick(source, /(https?:\/\/[^"'<> ]+\.(?:m3u8|mp4)[^"'<> ]*)/) || ""; }
 function firstMatch(source, regex) { const match = String(source || "").match(regex); return match ? clean(match[1]) : ""; }
 function parseRedirect(source) { return pick(source, /location(?:\.href)?\s*=\s*["']([^"']+)/i); }
 function headerValue(headers, name) { const h = headers || {}; const key = Object.keys(h).find(x => x.toLowerCase() === name.toLowerCase()); return key ? h[key] : ""; }
-function mergeCookies(a, b) {
-    const values = String(b || "").split(/,(?=[^;,]+=)/).concat(String(a || "").split(";")).map(x => x.split(";")[0].trim()).filter(Boolean);
-    return unique(values).join("; ");
-}
 function ikanToken(id, text) {
     const digits = String(id).slice(-4).split("");
     let out = "";
@@ -1121,7 +734,6 @@ function base64Bytes(value) {
     const binary = globalThis.atob ? globalThis.atob(String(value || "").replaceAll(".", "=")) : base64Fallback(String(value || "").replaceAll(".", "="));
     return Uint8Array.from(binary, x => x.charCodeAt(0));
 }
-function base64Decode(value) { return utf8Decode(base64Bytes(value)); }
 function utf8Decode(value) { try { return new TextDecoder("utf-8").decode(value); } catch (_) { return String.fromCharCode(...value); } }
 function base64Encode(value) {
     const bytes = new TextEncoder().encode(String(value));
@@ -1146,49 +758,6 @@ function base64EncodeFallback(bytes) {
         output += chars[n >> 18] + chars[n >> 12 & 63] + (b == null ? "=" : chars[n >> 6 & 63]) + (c == null ? "=" : chars[n & 63]);
     }
     return output;
-}
-
-async function sha256Hex(value) {
-    const bytes = new TextEncoder().encode(String(value));
-    if (globalThis.crypto && crypto.subtle) {
-        const hash = await crypto.subtle.digest("SHA-256", bytes);
-        return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, "0")).join("");
-    }
-    return sha256Fallback(bytes);
-}
-
-function sha256Fallback(data) {
-    const rightRotate = (x, n) => x >>> n | x << 32 - n, k = [
-        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
-    ];
-    let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    const bytes = Array.from(data), bitLength = bytes.length * 8;
-    bytes.push(128); while (bytes.length % 64 !== 56) bytes.push(0);
-    for (let i = 7; i >= 0; i--) bytes.push(bitLength >>> i * 8 & 255);
-    for (let offset = 0; offset < bytes.length; offset += 64) {
-        const w = new Array(64);
-        for (let i = 0; i < 16; i++) w[i] = bytes[offset + i * 4] << 24 | bytes[offset + i * 4 + 1] << 16 | bytes[offset + i * 4 + 2] << 8 | bytes[offset + i * 4 + 3];
-        for (let i = 16; i < 64; i++) {
-            const a = w[i - 15], b = w[i - 2];
-            const s0 = rightRotate(a, 7) ^ rightRotate(a, 18) ^ a >>> 3, s1 = rightRotate(b, 17) ^ rightRotate(b, 19) ^ b >>> 10;
-            w[i] = w[i - 16] + s0 + w[i - 7] + s1 | 0;
-        }
-        let [a,b,c,d,e,f,g,hh] = h;
-        for (let i = 0; i < 64; i++) {
-            const s1 = rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25), ch = e & f ^ ~e & g;
-            const t1 = hh + s1 + ch + k[i] + w[i] | 0, s0 = rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22), maj = a & b ^ a & c ^ b & c;
-            const t2 = s0 + maj | 0; hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;
-        }
-        h = [h[0]+a|0,h[1]+b|0,h[2]+c|0,h[3]+d|0,h[4]+e|0,h[5]+f|0,h[6]+g|0,h[7]+hh|0];
-    }
-    return h.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
 }
 
 function md5Hex(value) {
