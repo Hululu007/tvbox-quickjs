@@ -248,7 +248,11 @@ function createNetdiskAdapter(provider, ext) {
             : {fids: [file.fid], pwd_id: file.share, stoken: session.stoken, fids_token: [file.token]};
         try {
             const body = await requestJson(path, payload, "分享直链");
-            return extractDownloadUrl(body);
+            const url = extractDownloadUrl(body);
+            if (url && /dl-pc-zb\.drive\.quark\.cn/i.test(url)) {
+                throw new Error("Quark dl-pc-zb 直链受限，切换到转存下载");
+            }
+            return url;
         } catch (error) {
             if (isAuthorizationError(error)) throw error;
             return "";

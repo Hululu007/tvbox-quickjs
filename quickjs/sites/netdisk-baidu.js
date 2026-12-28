@@ -263,6 +263,7 @@ export default function createSpider(site) {
     }
 
     async function transferShareFile(item) {
+        await requireAuth();
         const savePath = normalizeSavePath(options.baidu_save_path || options.save_path);
         const template = await getTemplateToken();
         const params = {
@@ -338,14 +339,16 @@ export default function createSpider(site) {
         return token;
     }
 
-    async function requireAuth() {
+    async function requireAuth(forceRefresh) {
         const latest = first(
             compatEnvGet("baidu_cookie"),
             options.baidu_cookie,
             options.cookie,
             readWebCookie()
         );
-        if (latest) cookie = normalizeCookie(latest, options.bduss, options.stoken);
+        if (latest && (forceRefresh || !cookie || latest !== cookie)) {
+            cookie = normalizeCookie(latest, options.bduss, options.stoken);
+        }
         if (cookie) {
             const hasBduss = /(?:^|;\s*)BDUSS=[^;]+/i.test(cookie);
             const hasStoken = /(?:^|;\s*)STOKEN=[^;]+/i.test(cookie);
