@@ -55,31 +55,6 @@
   "danmaku": "http://127.0.0.1:9978/proxy?do=danmaku&name={name}&episode={episode}",
   "sites": [
     {
-      "key": "配置中心",
-      "name": "配置 • 中心",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/95c19d2/quickjs/jsm/util.js",
-      "searchable": 0,
-      "changeable": 0,
-      "indexs": 0,
-      "style": {
-        "type": "rect",
-        "ratio": 1.597
-      },
-      "ext": {
-        "adapter": "config"
-      }
-    },
-    {
-      "key": "本地",
-      "name": "本地 • 视频",
-      "type": 3,
-      "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/95c19d2/quickjs/jsm/util.js",
-      "ext": {
-        "adapter": "local"
-      }
-    },
-    {
       "key": "新闪雷",
       "name": "新闪雷 • MP4",
       "type": 3,
