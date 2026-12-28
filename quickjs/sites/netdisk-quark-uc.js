@@ -244,7 +244,7 @@ function createNetdiskAdapter(provider, ext) {
                 Origin: referer.replace(/\/$/, ""),
                 Cookie: cookie,
             },
-            threads: Math.max(threadLimit, vipThreadLimit),
+            threads: isQuark ? 1 : Math.max(threadLimit, vipThreadLimit),
         };
     }
 
