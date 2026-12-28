@@ -249,9 +249,6 @@ function createNetdiskAdapter(provider, ext) {
         try {
             const body = await requestJson(path, payload, "分享直链");
             const url = extractDownloadUrl(body);
-            if (url && /dl-pc-zb\.drive\.quark\.cn/i.test(url)) {
-                throw new Error("Quark dl-pc-zb 直链受限，切换到转存下载");
-            }
             return url;
         } catch (error) {
             if (isAuthorizationError(error)) throw error;
