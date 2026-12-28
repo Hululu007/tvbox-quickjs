@@ -838,8 +838,16 @@ function jsonString(raw) {
     try { return JSON.parse('"' + raw + '"'); } catch (_) { return raw.replace(/\\"/g, "\"").replace(/\\n/g, "\n").replace(/\\\\/g, "\\"); }
 }
 
+function isPlayableMediaUrl(value) {
+    const url = String(value || "");
+    return /^https?:\/\//i.test(url) &&
+        (/\.(?:m3u8|mp4|mkv|flv|mov|avi|ts)(?:[?#]|$)/i.test(url) ||
+            /(?:format|mime|content-type)=.*(?:mpegurl|mp4|octet-stream)/i.test(url));
+}
+
 function createDongpian(options) {
     let host = "https://dongpian9.com";
+    let cookie = "", guestReady = false;
     const signKey = encode("8b9a908a05eac640e1ee06f52acaa741bfe4ba9e004eeffdbeb635e532e06666");
     const classes = [["movie", "电影"], ["series", "电视剧"], ["anime", "动漫"], ["variety", "综艺"], ["short_drama", "短剧"]];
     const headers = {"User-Agent": UA, Accept: "application/json", "Accept-Language": "zh-CN,zh;q=0.9"};
@@ -855,10 +863,41 @@ function createDongpian(options) {
     }
     async function signedGet(path, params) {
         const target = fullPath(path, params);
-        return httpJson(host + target, {headers: signed("GET", target)});
+        return httpJson(host + target, {jar: "dongpian-session", headers: requestHeaders("GET", target)});
     }
     async function signedPost(path, body) {
-        return httpJson(host + path, {method: "POST", data: JSON.stringify(body), postType: "json", headers: Object.assign(signed("POST", path), {"Content-Type": "application/json"})});
+        const send = () => httpJson(host + path, {method: "POST", data: JSON.stringify(body), postType: "json",
+            jar: "dongpian-session", headers: Object.assign(requestHeaders("POST", path), {"Content-Type": "application/json"})});
+        try { return await send(); }
+        catch (error) {
+            if (!/401|会话|登录/i.test(String(error && error.message || error))) throw error;
+            guestReady = false; cookie = ""; await ensureGuest();
+            return send();
+        }
+    }
+    function requestHeaders(method, path) {
+        const result = signed(method, path);
+        if (cookie) result.Cookie = cookie;
+        return result;
+    }
+    async function ensureGuest() {
+        if (guestReady) return;
+        const path = "/v1/users/anonymous";
+        const response = await compatHttp(host + path, {
+            method: "POST", body: "{}", jar: "dongpian-session",
+            headers: Object.assign(requestHeaders("POST", path), {"Content-Type": "application/json"}),
+        });
+        const code = Number(response && response.code || 0);
+        if (code < 200 || code >= 400) throw new Error(`懂片帝匿名播放会话创建失败 HTTP ${code}`);
+        const raw = response.headers && (response.headers["set-cookie"] || response.headers["Set-Cookie"]) || "";
+        const values = Array.isArray(raw) ? raw : [String(raw)];
+        const session = values.flatMap((line) =>
+            Array.from(String(line).matchAll(/ai_movie_session=([^;]+)/g))
+                .map((match) => match[1])
+                .filter(Boolean)
+                .map((value) => "ai_movie_session=" + value));
+        if (session.length) cookie = session[session.length - 1];
+        guestReady = true;
     }
     function card(row) {
         const id = row.id || row.variant_id, name = row.title || row.name;
@@ -896,6 +935,7 @@ function createDongpian(options) {
         const play = eps.map((ep, i) => ({name: ep.title || ep.display_name || ep.key || `第${i + 1}集`, token: ep.token || ep.id})).filter((x) => x.token);
         let from = "懂片帝", playUrl = play.map((x) => `${x.name}$${x.token}`).join("#");
         if (play.length) {
+            await ensureGuest();
             const first = await signedGet(`/v1/playback/resolve/${encodeURIComponent(play[0].token)}`, {view: "compact"});
             const options = official(first), used = new Set(), names = [];
             for (const row of options) if (String(row.url || "").replace(/^resolve:\/\//, "")) names.push(lineName(row.label || row.display_label || row.provider_id, used));
@@ -910,11 +950,12 @@ function createDongpian(options) {
     }
     async function resolveTicket(ticket) {
         const data = await signedPost("/v1/playback/resolve-line", {ticket}), url = ((data || {}).line || {}).url || "";
-        return /^https?:/.test(url) ? url : "";
+        return isPlayableMediaUrl(url) ? url : "";
     }
     async function play(flag, raw) {
+        await ensureGuest();
         const headersOut = {"User-Agent": headers["User-Agent"], Referer: host + "/"};
-        if (/^https?:/.test(raw)) return {parse: 0, url: raw, header: headersOut, playUrl: ""};
+        if (isPlayableMediaUrl(raw)) return {parse: 0, url: raw, header: headersOut, playUrl: ""};
         let index = null, token = raw;
         if (raw.includes("~")) { const [prefix, rest] = raw.split("~", 2); if (/^\d+$/.test(prefix)) { index = Number(prefix); token = rest; } }
         const data = await signedGet(`/v1/playback/resolve/${encodeURIComponent(token)}`, {view: "compact"});
@@ -922,10 +963,17 @@ function createDongpian(options) {
         let url = "";
         if (index != null && index < choices.length) url = await resolveTicket(String(choices[index].url || "").replace(/^resolve:\/\//, ""));
         if (!url) {
+            for (const choice of choices) {
+                url = await resolveTicket(String(choice.url || "").replace(/^resolve:\/\//, ""));
+                if (url) break;
+            }
+        }
+        if (!url) {
             const direct = (data.line_options || []).filter((row) => row.resolved && /^https?:/.test(row.url || "") && ["m3u8", "mp4"].includes(row.url_kind));
             url = ((direct.find((x) => x.selected) || direct[0] || {}).url || "");
             if (!url) url = Object.values(((data.current_episode || {}).urls || {})).find((x) => /^https?:/.test(String(x))) || "";
         }
+        if (!isPlayableMediaUrl(url)) throw new Error("懂片帝未返回可播放媒体地址");
         return {parse: 0, url, header: headersOut, playUrl: ""};
     }
     async function category(tid, pg) {

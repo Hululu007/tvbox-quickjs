@@ -1061,11 +1061,25 @@ function extractShareLinks(html) {
     const attrs = (text.match(/(?:data-link|data-clipboard-text|href)=["']([^"']+)["']/gi) || [])
         .map(value => (value.match(/=["']([^"']+)/) || [])[1] || "");
     return unique(urls.concat(attrs, text.match(/magnet:\?xt=urn:[^\s"'<>\\)]+/gi) || [])
-        .map(normalizeShare).filter(isPushable));
+        .map(normalizeShare).filter(isPlayableShare));
 }
 
 function isPushable(value) {
     return /^(?:https?:\/\/|magnet:\?|cili:\/\/|file:\/\/)/i.test(stripPrefix(String(value || "").trim()));
+}
+
+function isPlayableShare(value) {
+    const raw = stripPrefix(String(value || "").trim());
+    if (/^magnet:\?/i.test(raw)) return true;
+    if (!/^https?:\/\//i.test(raw)) return false;
+    try {
+        const parsed = new URL(raw);
+        const host = parsed.hostname.toLowerCase();
+        if (/pan\.quark\.cn$|drive\.uc\.cn$|pan\.baidu\.com$|(?:^|\.)alipan\.com$|(?:^|\.)aliyundrive\.com$|cloud\.189\.(?:cn|com)$|(?:^|\.)123pan\.(?:com|cn)$|pan\.xunlei\.com$|(?:^|\.)guangyapan\.com$/.test(host)) return true;
+        return /\.(?:m3u8|mp4|mkv|flv|mov|avi|ts)(?:$|[?#])/i.test(parsed.pathname);
+    } catch (_) {
+        return false;
+    }
 }
 
 function normalizeShare(value) {
