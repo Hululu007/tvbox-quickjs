@@ -89,6 +89,10 @@ function createC4K(options) {
         cardNote: "div.item-body.flex-fill > div",
         categoryPath: (tid, pg) => hostPath(tid) + "/page/" + pg,
         searchPath: (key, pg) => "/page/" + pg + "?post_type=book&s=" + encodeURIComponent(key),
+        search: async (host, key) => {
+            const target = host + "?post_type=book&s=" + encodeURIComponent(key);
+            return htmlWithRetry(target, {headers: webHeaders(host)}, 3, 1200);
+        },
         detail: {
             title: "div.d-flex.flex-wrap.mb-4 > div.site-name-box.flex-fill.mb-3 > h1",
             pic: "div.book-cover.text-center.mr-0.mr-md-3.mt-4.mt-md-0 > img",
@@ -948,6 +952,20 @@ async function html(url, options) {
     if (response.error) throw new Error(response.error);
     if (Number(response.code || 200) >= 400) throw new Error(`HTTP ${response.code}: ${url}`);
     return String(response.content ?? "");
+}
+
+async function htmlWithRetry(url, options, retries = 2, delayMs = 800) {
+    let last;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+            return await html(url, options);
+        } catch (error) {
+            last = error;
+            if (!/HTTP 429/.test(String(error && error.message || error)) || attempt === retries) throw error;
+            await new Promise((resolve) => setTimeout(resolve, delayMs * (attempt + 1)));
+        }
+    }
+    throw last;
 }
 
 function select(source, selector) {
