@@ -305,16 +305,13 @@
       "name": "一起 • APP",
       "type": 3,
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ac6b8b19/quickjs/jsm/app.js",
-      "searchable": 0,
-      "quickSearch": 0,
+      "searchable": 1,
+      "quickSearch": 1,
       "filterable": 0,
       "ext": {
         "adapter": "jpys",
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn"
-      },
-      "disabled": 1,
-      "changeable": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "天鹅",
@@ -424,64 +421,52 @@
       "name": "天堂 • APP",
       "type": 3,
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ac6b8b19/quickjs/jsm/app.js",
-      "searchable": 0,
-      "quickSearch": 0,
+      "searchable": 1,
+      "quickSearch": 1,
       "filterable": 1,
       "ext": {
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn",
         "adapter": "jpys"
-      },
-      "disabled": 1,
-      "changeable": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "橘汁",
       "name": "橘汁 • APP",
       "type": 3,
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ac6b8b19/quickjs/jsm/app.js",
-      "searchable": 0,
-      "quickSearch": 0,
+      "searchable": 1,
+      "quickSearch": 1,
       "filterable": 1,
       "ext": {
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn",
         "adapter": "jpys"
-      },
-      "disabled": 1,
-      "changeable": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "华谊",
       "name": "华谊 • APP",
       "type": 3,
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ac6b8b19/quickjs/jsm/app.js",
-      "searchable": 0,
-      "quickSearch": 0,
+      "searchable": 1,
+      "quickSearch": 1,
       "filterable": 1,
       "ext": {
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn",
         "adapter": "jpys"
-      },
-      "disabled": 1,
-      "changeable": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "苹果",
       "name": "苹果 • APP",
       "type": 3,
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ac6b8b19/quickjs/jsm/app.js",
-      "searchable": 0,
-      "quickSearch": 0,
+      "searchable": 1,
+      "quickSearch": 1,
       "filterable": 1,
       "ext": {
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn",
         "adapter": "jpys"
-      },
-      "disabled": 1,
-      "changeable": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "蓝鹰",
@@ -520,30 +505,24 @@
       "name": "星梦 • APP",
       "type": 3,
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ac6b8b19/quickjs/jsm/app.js",
-      "searchable": 0,
-      "changeable": 0,
+      "searchable": 1,
+      "changeable": 1,
       "ext": {
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn",
         "adapter": "jpys"
-      },
-      "disabled": 1,
-      "quickSearch": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "茉莉Get",
       "name": "茉莉 • APP",
       "type": 3,
       "api": "https://raw.githubusercontent.com/lifengZero/tvbox-quickjs/ac6b8b19/quickjs/jsm/app.js",
-      "searchable": 0,
-      "changeable": 0,
+      "searchable": 1,
+      "changeable": 1,
       "ext": {
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn",
         "adapter": "jpys"
-      },
-      "disabled": 1,
-      "quickSearch": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "ACFun",
@@ -1021,12 +1000,7 @@
       "ext": {
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn",
         "adapter": "jpys"
-      },
-      "disabled": 1,
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "独播影视",
@@ -1065,12 +1039,7 @@
       "ext": {
         "url": "https://www.sunnafh.com,https://m.sizhengxt.com,https://m.jiabaide.cn",
         "adapter": "jpys"
-      },
-      "disabled": 1,
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "reason": "Jpys 上游统一返回 ppvod01.kqgfbs.com，当前日本出口被 IP/区域封禁"
+      }
     },
     {
       "key": "爱看机器人",
