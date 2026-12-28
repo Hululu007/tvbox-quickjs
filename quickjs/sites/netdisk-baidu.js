@@ -35,7 +35,13 @@ export default function createSpider(site) {
                 {type_id: "search", type_name: "搜索百度分享"},
             ],
             filters: {},
-            list: [],
+            list: [{
+                vod_id: "action/baidu-login",
+                vod_name: "百度网盘｜扫码登录",
+                vod_remarks: "授权失效时打开官方登录页",
+                action: "baidu-login",
+                style: {type: "list"},
+            }],
         };
     }
 
@@ -139,6 +145,9 @@ export default function createSpider(site) {
 
     async function play(flag, id) {
         ensureInit();
+        if (String(id) === "action/baidu-login" || String(id) === "baidu-login") {
+            return loginAction();
+        }
         const item = decodeId(id);
         await requireAuth();
         let path;
@@ -178,6 +187,20 @@ export default function createSpider(site) {
             vod_remarks: Number(file.isdir) === 1 ? "目录" : formatSize(file.size),
             style: Number(file.isdir) === 1 ? {type: "list"} : undefined,
         }))};
+    }
+
+    async function action(value) {
+        if (String(value) === "baidu-login") return loginAction();
+        throw new Error("不支持的百度网盘操作: " + value);
+    }
+
+    function loginAction() {
+        return {
+            web: {
+                url: "https://pan.baidu.com/",
+                mode: "view",
+            },
+        };
     }
 
     async function ownFile(path) {
@@ -369,7 +392,7 @@ export default function createSpider(site) {
             if (!accessToken) throw new Error("百度 OAuth 刷新失败：" + oauthError(refreshed));
             return;
         }
-        throw new Error("百度尚未登录：打开“网盘登录中心”扫码登录并同步 Cookie；也可在私有配置中提供 baidu_cookie/bduss/stoken");
+        throw new Error("百度授权无效：请点击“百度网盘｜扫码登录”重新登录");
     }
 
     async function apiJson(url, query, headers, label, anonymous) {
@@ -448,7 +471,7 @@ export default function createSpider(site) {
         if (!options) throw new Error("百度网盘爬虫未初始化");
     }
 
-    return {init, home, homeVod, category, detail, search, play};
+    return {init, home, homeVod, category, detail, search, play, action};
 }
 
 function parseShare(input) {
