@@ -27,6 +27,7 @@ jobs:
           PER_SITE_MS: 20000
           DETAIL_LIMIT: 1
           PLAYBACK_LIMIT: 1
+          CN_PROXY_URL: ${{ secrets.CN_PROXY_URL }}
         run: npm run test:quickjs
       - name: Upload QuickJS report
         if: always()

@@ -73,6 +73,20 @@ PLAYBACK_LIMIT=1 \
 npm run test:quickjs
 ```
 
+## GitHub Actions 大陆代理测试
+
+仓库不包含公共免费代理。若要测试瓜子、Jpys 等地区敏感源，请在 GitHub
+仓库的 **Settings → Secrets and variables → Actions → New repository secret**
+新增：
+
+```text
+CN_PROXY_URL=http://用户名:密码@大陆代理地址:端口
+```
+
+支持 `socks5://`、`http://` 或 `https://` 代理 URL。Workflow 只在内部读取
+该 secret，报告不会输出代理地址、用户名或密码。未配置时使用 GitHub
+Runner 默认出口。
+
 测试状态包括 `ok`、`needs-auth`、`sniff-required`、`empty`、
 `empty-detail`、`no-playback`、`timeout`、`upstream-error`、
 `plugin-error` 和 `invalid`。

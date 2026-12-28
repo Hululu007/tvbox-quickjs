@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {performance} from "node:perf_hooks";
 import * as cheerio from "cheerio";
+import {fetch as undiciFetch, ProxyAgent} from "undici";
 
 const ROOT = process.cwd();
 const CONFIG_FILES = (process.env.CONFIG_FILES || "config.json,jsm-quickjs.json").split(",").filter(Boolean);
@@ -14,6 +15,11 @@ const DETAIL_LIMIT = positiveInteger(process.env.DETAIL_LIMIT, 1);
 const PLAYBACK_LIMIT = positiveInteger(process.env.PLAYBACK_LIMIT, 1);
 const SEARCH_WORD = process.env.SEARCH_WORD || "测试";
 const SITE_KEYS = new Set((process.env.SITE_KEYS || "").split(",").filter(Boolean));
+const PROXY_URL = process.env.CN_PROXY_URL || process.env.HTTP_PROXY_URL || "";
+const proxyAgent = PROXY_URL ? new ProxyAgent(PROXY_URL) : null;
+const networkFetch = proxyAgent
+    ? (input, init = {}) => undiciFetch(input, {...init, dispatcher: proxyAgent})
+    : globalThis.fetch;
 const localStores = new Map();
 const failures = [];
 const results = [];
@@ -304,7 +310,7 @@ async function request(url, options = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), positiveInteger(options.callTimeout || options.timeout, PER_SITE_MS));
     try {
-        const response = await fetch(url, {
+        const response = await networkFetch(url, {
             method,
             headers,
             body: method === "GET" || method === "HEAD" ? undefined : body,
@@ -409,7 +415,7 @@ async function probeHttp(url, headers) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), PER_SITE_MS);
     try {
-        const response = await fetch(url, {
+        const response = await networkFetch(url, {
             method: "GET",
             headers: Object.assign({}, headers || {}, {"Range": "bytes=0-4095"}),
             signal: controller.signal,
@@ -472,7 +478,7 @@ async function fetchWithTimeout(url, timeout, ua) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
-        return await fetch(url, {headers: ua ? {"User-Agent": ua} : undefined, signal: controller.signal});
+        return await networkFetch(url, {headers: ua ? {"User-Agent": ua} : undefined, signal: controller.signal});
     } finally {
         clearTimeout(timer);
     }
