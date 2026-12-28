@@ -170,7 +170,17 @@ function createAnimeBashi(options) {
     function home() { return {class: classes.map((x) => ({type_id: x[0], type_name: x[1]})), filters: {}, list: []}; }
     async function category(tid, pg) { return {page: pg, list: await listPage(host + "/list-" + encodeURIComponent(tid) + "-" + pg + ".html")}; }
     async function search(keyword) {
-        return {list: await listPage(host + "/s----------.html?wd=" + encodeURIComponent(keyword))};
+        const routes = ["/s--------------.html", "/s----------.html"];
+        for (const route of routes) {
+            try {
+                const list = await listPage(host + route + "?wd=" + encodeURIComponent(keyword));
+                if (list.length) return {list};
+            } catch (error) {
+                if (String(error && error.message || error).includes("404")) continue;
+                throw error;
+            }
+        }
+        return {list: []};
     }
     async function detail(ids) {
         const url = absolute(host, ids[0]);
@@ -446,7 +456,7 @@ function createXBPQ(kind, options) {
         host: "https://www.dongman84.com",
         class: [["28", "国漫"], ["30", "日漫"], ["31", "欧美动漫"], ["33", "动漫电影"]],
         category: "{host}/list-{tid}-{pg}.html",
-        search: "{host}/s----------.html?wd={wd}",
+        search: "{host}/s--------------.html?wd={wd}",
         selector: "ul.v_list li div.item",
         title: "a.title", href: "a.title", pic: "a.cover",
         detailTitle: "h1.v_title a", detailPic: "div.cover img", content: "div#intro",
